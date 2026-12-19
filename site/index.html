@@ -33,7 +33,10 @@
   html { height: min(100vh, calc(100% + env(safe-area-inset-top))); }
   html { background: var(--haut); }   /* Safari prolonge cette couleur derrière sa barre d'état */
   body {
+    --main: calc(var(--th, 85px) * .78 + env(safe-area-inset-bottom));   /* du bas de l'écran au haut des cartes de la main */
     background:
+      /* le rouge s'éteint derrière la main, du haut des cartes jusqu'au noir en bas de l'écran */
+      linear-gradient(to top, var(--fond) 0, rgba(12,4,20,.55) calc(var(--main) * .5), rgba(12,4,20,0) var(--main)),
       radial-gradient(130% 62% at 50% -8%, #4C0297 0%, rgba(76,2,151,.45) 45%, rgba(76,2,151,0) 100%),
       radial-gradient(130% 46% at 50% 108%, rgba(209,39,28,.75) 0%, rgba(209,39,28,.28) 50%, rgba(209,39,28,0) 100%),
       linear-gradient(var(--fond), var(--fond)) var(--haut);   /* la couleur unie, cachée sous le dégradé, est celle que Safari reprend autour de la page */
@@ -110,7 +113,7 @@
     position: absolute; left: 0; top: 70px;
     width: var(--tw); height: var(--th);
     border-radius: 7% / 5%;
-    background: #3a0c16 center / 100% 100% no-repeat;   /* Safari 26 reprend cette couleur pour sa barre du bas */
+    background: #0c0414 center / 100% 100% no-repeat;   /* Safari 26 reprend cette couleur pour sa barre du bas */
     box-shadow: 0 0 16px rgba(var(--ombre),.06), 0 0 0 .5px rgba(var(--ombre),.18);   /* très léger : les ombres des 42 cartes s'additionnent */
     transform-origin: 50% 100%;
     will-change: transform;
@@ -193,22 +196,31 @@
     background: #1fbf5a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat;
     box-shadow: 0 1px 4px rgba(0,0,0,.5);
   }
-  /* famille complète : bordure arc-en-ciel qui tourne, avec une lueur violette */
-  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-  .hand i.rare::before {
-    content: ""; position: absolute; inset: -1.25px; padding: 2.5px;
-    /* moitié sur la carte, moitié à l'extérieur ; arrondi = celui de la carte + le débord */
-    border-radius: calc(var(--tw) * 0.07 + 1.25px) / calc(var(--th) * 0.05 + 1.25px);
-    background: conic-gradient(from var(--ang), #ff6ad5, #c774e8, #8795e8, #94d0ff, #9bffb5, #fbe267, #ff9f5a, #ff6ad5);
+  /* carte jouée : bordure aux deux couleurs de la charte, le rouge dans le coin qu'on voit dans la main (en haut à gauche).
+     Famille complète : la même bordure tourne, avec une lueur violette */
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 315deg; }
+  /* de l'intérieur vers l'extérieur : liseré clair à cheval sur le bord de la carte, puis bordure colorée tout autour (elle ne cache rien de la carte) */
+  .hand i {
+    --lis: calc(1px * var(--k, 1)); --bord: calc(2px * var(--k, 1));
+    --lisere: inset 0 0 0 .75px rgba(255,255,255,.95), 0 0 0 var(--lis) rgba(255,255,255,.95);
+  }
+  .hand i.played { box-shadow: var(--lisere), 0 0 16px rgba(var(--ombre),.06); }
+  .hand i.played::before, .hand i.rare::before {
+    content: ""; position: absolute; inset: calc(-1 * (var(--lis) + var(--bord))); padding: var(--bord);
+    /* arrondi = celui de la carte + le débord, pour rester parallèle */
+    border-radius: calc(var(--tw) * 0.07 + var(--lis) + var(--bord)) / calc(var(--th) * 0.05 + var(--lis) + var(--bord));
+    background: conic-gradient(from var(--ang), #D1271C, #4C0297, #D1271C);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: rareSpin 3s steps(36) infinite;   /* 12 crans par seconde : bien plus léger pour l'iPhone */
-    animation-delay: var(--d, 0s);   /* chaque carte démarre à un moment différent */
     pointer-events: none;
   }
-  @keyframes rareSpin { to { --ang: 360deg; } }
+  .hand i.rare::before {
+    animation: rareSpin 3s steps(36) infinite;   /* 12 crans par seconde : bien plus léger pour l'iPhone */
+    animation-delay: var(--d, 0s);   /* chaque carte démarre à un moment différent */
+  }
+  @keyframes rareSpin { to { --ang: 675deg; } }   /* un tour complet depuis 315deg */
   /* lueur fixe au violet de la charte (une ombre simple coûte bien moins qu'un filtre animé) */
-  .hand i.rare { box-shadow: 0 0 14px rgba(76,2,151,.48); }
+  .hand i.rare { box-shadow: var(--lisere), 0 0 14px rgba(76,2,151,.48); }
   @media (prefers-reduced-motion: reduce) { .hand i.rare::before { animation: none; } }
   /* bouton « j'ai joué cette carte » */
   .playbtn {
@@ -371,6 +383,19 @@
   .hint {
     position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0;
     text-align: center; font-size: 12px; opacity: .55;
+  }
+  /* ordinateur et grande tablette : tout grandit avec la hauteur de la fenêtre (--k, calculé dans layoutHand) */
+  @media (min-width: 900px) and (min-height: 640px) {
+    .info b { font-size: calc(17px * var(--k)); } .info span { font-size: calc(13px * var(--k)); } .info small { font-size: calc(11px * var(--k)); }
+    .prog, .info .prog span { font-size: calc(12px * var(--k)); }
+    .prog i b { width: calc(7px * var(--k)); height: calc(7px * var(--k)); }
+    .tbtn { width: calc(40px * var(--k)); height: calc(40px * var(--k)); font-size: calc(19px * var(--k)); }
+    .tbtn svg { width: calc(16px * var(--k)); height: auto; }
+    .nav { margin-top: calc(-20px * var(--k)); }
+    .playq { font-size: calc(14px * var(--k)); padding: calc(9px * var(--k)) calc(16px * var(--k)); }
+    .tip b { font-size: calc(14px * var(--k)); } .tip span { font-size: calc(11px * var(--k)); }
+    .sheet { max-width: 760px; }
+    .sheet p, .sheet li { font-size: 18px; }
   }
 </style>
 </head>
@@ -904,11 +929,14 @@ void main(){
   const handEl = document.getElementById('hand');
   handEl.innerHTML = CARDS.map(c => `<i style="background-image:url(thumbs/${pad(c.p)}.jpg)"></i>`).join('');
   const thumbs = [...handEl.children];
-  thumbs.forEach((el, i) => { el.style.zIndex = String(i); el.style.setProperty('--d', `${-(i % 6) * 0.15}s`); });   // l'ordre de la main ne change jamais ; décalage de la bordure arc-en-ciel
+  thumbs.forEach((el, i) => { el.style.zIndex = String(i); el.style.setProperty('--d', `${-(i % 6) * 0.15}s`); });   // l'ordre de la main ne change jamais ; décalage de la bordure qui tourne
   const H = { base: [], m: CARDS.map(() => 0), px: null, tw: 60, th: 85, active: false };
   function layoutHand(){
     const W = innerWidth, n = CARDS.length;
-    H.tw = Math.round(Math.max(52, Math.min(86, W * 0.15)));
+    // agrandissement des grands écrans (même seuil que dans le CSS)
+    H.k = W >= 900 && innerHeight >= 640 ? Math.max(1.15, Math.min(1.8, innerHeight / 740)) : 1;
+    document.documentElement.style.setProperty('--k', H.k);
+    H.tw = Math.round(Math.max(52, Math.min(86 * H.k, W * 0.15)));
     H.th = Math.round(H.tw * 1749 / 1241);
     document.documentElement.style.setProperty('--tw', H.tw + 'px');
     document.documentElement.style.setProperty('--th', H.th + 'px');
@@ -1371,9 +1399,9 @@ void main(){
       top = info.bottom + 10 + barre.offsetHeight + 14;
     }
     const handTop = handEl.getBoundingClientRect().top + 70 - H.th * 0.3;
-    const bottom = handTop - 36 - 2 * 16;   // place du bouton, avec une marge au-dessus et en dessous
+    const bottom = handTop - 36 * H.k - 2 * 16;   // place du bouton, avec une marge au-dessus et en dessous
     const h = Math.max(160, bottom - top);
-    const w = Math.min(innerWidth * 0.82, 380, h / 1.4094);
+    const w = Math.min(innerWidth * 0.82, 380 * H.k, h / 1.4094);
     const haut = top + (h - w * 1.4094) / 2;
     scene.style.setProperty('--w', w + 'px');
     scene.style.top = haut + 'px';
