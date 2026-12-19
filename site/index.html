@@ -1781,7 +1781,11 @@ void main(){
   if (!('serviceWorker' in navigator) || !('caches' in window)) {
     say('Hors-ligne indisponible ici : ouvre la page dans Safari (pas en navigation privée)');
   } else {
-    navigator.serviceWorker.register('sw.js').catch(err => say('Hors-ligne : erreur ' + (err && err.message || err)));
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      // une app installée peut rester des jours en arrière-plan sans jamais se recharger : on cherche une mise à jour à son retour
+      let vu = Date.now();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - vu > 600000){ vu = Date.now(); reg.update().catch(() => {}); } });
+    }).catch(err => say('Hors-ligne : erreur ' + (err && err.message || err)));
     // une nouvelle version vient de s'installer : on recharge une fois pour l'afficher
     const hadController = !!navigator.serviceWorker.controller;
     let reloading = false;
