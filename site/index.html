@@ -606,17 +606,19 @@ vec2  hash2(vec2 p){ float n = hash1(p); return vec2(n, hash1(p + n + 17.17)); }
 // arc-en-ciel spectral doux (inspiré des films holographiques)
 vec3 spectrumRaw(float t){
   vec3 c = 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
-  return pow(c, vec3(1.6)) * 1.25;
+  return pow(max(c, 0.0), vec3(1.6)) * 1.25;   // max : un arrondi juste sous 0 donnerait un point noir
+}
+// or en bandes contrastées : bronze profond → or → reflet presque blanc
+vec3 metalOr(float t){
+  float w = pow(max(0.5 + 0.5 * cos(6.28318 * t), 0.0), 1.6);
+  vec3 gold = mix(vec3(0.42, 0.22, 0.03), vec3(1.0, 0.72, 0.18), smoothstep(0.0, 0.6, w));
+  return mix(gold, vec3(1.45, 1.3, 0.95), smoothstep(0.7, 1.0, w));
 }
 // carte « rare » : l'arc-en-ciel vire à l'or, avec des reflets champagne
 vec3 spectrum(float t){
   vec3 s = spectrumRaw(t);
   float l = dot(s, vec3(0.333));
-  // bandes contrastées : bronze profond → or → reflet presque blanc
-  float w = pow(0.5 + 0.5 * cos(6.28318 * t), 1.6);
-  vec3 gold = mix(vec3(0.42, 0.22, 0.03), vec3(1.0, 0.72, 0.18), smoothstep(0.0, 0.6, w));
-  gold = mix(gold, vec3(1.45, 1.3, 0.95), smoothstep(0.7, 1.0, w));
-  return mix(s, gold * (0.75 + 0.5 * l), gRare * 0.85);
+  return mix(s, metalOr(t) * (0.75 + 0.5 * l), gRare * 0.85);
 }
 
 float vnoise(vec2 p){
@@ -643,6 +645,20 @@ float box(vec2 uv, vec4 r, float s){
   return a.x * a.y * b.x * b.y;
 }
 
+// petites étoiles à quatre branches qui scintillent avec l'inclinaison et le temps ; « allume » les force au passage du reflet
+float paillettes(vec2 p, vec2 t, float grille, float allume){
+  vec2 sg = p * grille;
+  vec2 si = floor(sg), sf = fract(sg) - 0.5;
+  vec2 sr = hash2(si + 3.7);
+  vec2 sd = sf - (sr - 0.5) * 0.6;
+  float live = step(0.55, hash1(si + 9.1));
+  float tw = pow(max(0.0, sin(sr.x * 6.28 + dot(t, sr * 2.0 - 1.0) * 9.0 + uTime * 0.7)), 16.0);
+  tw = max(tw, allume * step(0.5, sr.y) * 1.2);
+  float cross = exp(-abs(sd.x) * 60.0) * exp(-abs(sd.y) * 9.0) + exp(-abs(sd.y) * 60.0) * exp(-abs(sd.x) * 9.0);
+  float core = exp(-dot(sd, sd) * 260.0);
+  return (cross * 0.55 + core) * tw * live;
+}
+
 float luma(vec2 uv){ return dot(texture2D(uTex, uv).rgb, vec3(0.299, 0.587, 0.114)); }
 
 void main(){
@@ -665,9 +681,16 @@ void main(){
   // l'encre noire reste de l'encre : pas de foil dessus
   float paper = smoothstep(0.16, 0.42, lum);
 
+  // dos d'une famille complète : le ciel de la photo devient holographique, le portrait reste intact
+  float dore = uBack * (1.0 - gRare), ciel = 0.0;
+  if (dore > 0.0) {
+    ciel = dore * (1.0 - smoothstep(0.38, 0.50, uv.y)) * max(1.0 - smoothstep(0.22, 0.29, uv.y), smoothstep(0.15, 0.40, base.r - base.b));
+    paper = mix(paper, 1.0, ciel);
+  }
+
   // ---------- zones de la carte ----------
   vec3 msk = texture2D(uMask, uv).rgb;
-  float frame = msk.r * (1.0 - uBack);   // au dos : pas de foil, comme une vraie carte
+  float frame = mix(msk.r, ciel, uBack);   // au dos : pas de foil, sauf le ciel des familles complètes
   float badge = msk.g * (1.0 - uBack);   // anneau et chiffre du numéro
   float illus = msk.b * (1.0 - uBack);   // illustration, détectée carte par carte
   float textP = box(uv, vec4(0.052, 0.20, 0.948, 0.978), 0.003) * (1.0 - illus) * (1.0 - frame) * (1.0 - badge);
@@ -704,7 +727,7 @@ void main(){
     vec2 q = vec2(dot(p, bd), dot(p, vec2(-bd.y, bd.x)));
     float br = vnoise(vec2(q.x * 3.0, q.y * 420.0 * uBr.x)) * 0.6 + vnoise(vec2(q.x * 9.0, q.y * 900.0 * uBr.x)) * 0.4;
     float stri = mix(1.0, 0.35 + 1.3 * br, uBr.y);   // force des stries
-    float sheen = pow(0.5 + 0.5 * cos((q.x * 2.2 + (t.x * 1.4 - t.y * 1.0) * uBr.w) * 3.14159), uBr.z);
+    float sheen = pow(max(0.5 + 0.5 * cos((q.x * 2.2 + (t.x * 1.4 - t.y * 1.0) * uBr.w) * 3.14159), 0.0), uBr.z);
     vec3 brushed = spectrum(band * 0.8 + br * 0.12) * (0.25 + 0.9 * sheen) * stri * (0.45 + 0.55 * vis);
 
     // cosmos : nébuleuse douce + poussière d'étoiles
@@ -748,16 +771,7 @@ void main(){
   }
 
   // ---------- calque 3 : paillettes ----------
-  vec2 sg = p * 42.0;
-  vec2 si = floor(sg), sf = fract(sg) - 0.5;
-  vec2 sr = hash2(si + 3.7);
-  vec2 sd = sf - (sr - 0.5) * 0.6;
-  float live = step(0.55, hash1(si + 9.1));
-  float tw = pow(max(0.0, sin(sr.x * 6.28 + dot(t, sr * 2.0 - 1.0) * 9.0 + uTime * 0.7)), 16.0);
-  tw = max(tw, halo * step(0.5, sr.y) * 1.2);                                // les paillettes s'allument au passage du reflet
-  float cross = exp(-abs(sd.x) * 60.0) * exp(-abs(sd.y) * 9.0) + exp(-abs(sd.y) * 60.0) * exp(-abs(sd.x) * 9.0);
-  float core = exp(-dot(sd, sd) * 260.0);
-  float spark = (cross * 0.55 + core) * tw * live;
+  float spark = paillettes(p, t, 42.0, halo);
 
   // ---------- calque 4 : relief de l'encre ----------
   vec2 e = uTexel * 1.6;
@@ -806,7 +820,7 @@ void main(){
   // reflet spéculaire principal
   vec2 gp = (uv - uPtr) * vec2(1.0, uAspect);
   float d2 = dot(gp, gp);
-  float glare = exp(-d2 * 3.5) * 0.32 + exp(-d2 * 45.0) * 0.22;
+  float glare = mix(exp(-d2 * 3.5) * 0.32 + exp(-d2 * 45.0) * 0.22, exp(-d2 * 2.6) * 0.27 + exp(-d2 * 30.0) * 0.03, uBack);   // au dos : plus large, presque sans point brillant
   col += glare * uGlare * (0.35 + 0.65 * ang) * vec3(1.0, 0.98, 0.94);
   // ombre douce côté opposé à la lumière
   col *= 1.0 - 0.18 * (1.0 - 0.6 * uBack) * uGlare * smoothstep(0.2, 1.1, length(gp)) * ang;
@@ -819,6 +833,20 @@ void main(){
   vec2 q = abs((vUv - 0.5) * vec2(1.0, uAspect)) - demi + 0.042;
   float bord = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.042;
   float px = 0.5 / uLarg;
+
+  // cadre du dos, parallèle à l'arrondi de la carte : blanc, puis doré et étoilé quand la famille est complète
+  if (uBack > 0.5) {
+    const float LARGE = 0.026;                              // en largeur de carte
+    vec3 cadre = vec3(0.95, 0.94, 0.96) * (0.95 + 0.35 * glare) + eclat * 0.2;
+    if (dore > 0.0) {
+      vec3 dor = metalOr(dot(p, vec2(0.55, 0.75)) + dot(t, vec2(0.45, 0.35)) + fbm(p * 5.0 + t * 0.4) * 0.5);
+      dor = mix(dor, vec3(0.93, 0.66, 0.20), 0.35);         // adoucit les bandes : un métal, pas des rayures
+      dor *= 1.0 + 0.25 * (1.0 - smoothstep(0.0, 0.005, -bord));   // arête claire au bord extérieur
+      dor += vec3(1.0, 0.97, 0.88) * (paillettes(p, t, 40.0, halo) * 2.2 + paillettes(p + 3.3, t, 62.0, halo) * 1.8 + eclat * 0.6);
+      cadre = mix(cadre, dor, dore);
+    }
+    col = mix(col, cadre, 1.0 - smoothstep(LARGE - px, LARGE + px, -bord));
+  }
   // couleur prémultipliée par la transparence : avec premultipliedAlpha: false, Safari iOS garde des coins carrés
   float a = 1.0 - smoothstep(-px, px, bord);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);
@@ -1719,7 +1747,8 @@ void main(){
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shownTex.mask);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, isBack ? backTex : shownTex.front);
       gl.uniform1f(u.back, isBack ? 1 : 0);
-      gl.uniform2f(u.ptr, 0.5 - sx * pos.x * 0.75 * S.light, 0.5 - pos.y * 0.75 * S.light);
+      // au dos, la lumière vient du haut à gauche : au centre, elle brûlait le visage
+      gl.uniform2f(u.ptr, 0.5 - sx * pos.x * 0.75 * S.light - (isBack ? 0.34 : 0), 0.5 - pos.y * 0.75 * S.light - (isBack ? 0.42 : 0));
       gl.uniform2f(u.tilt, sx * pos.x * S.light, pos.y * S.light);
       gl.uniform4f(u.br, S.dens, S.stri, S.sharp, S.speed);
       gl.uniform1f(u.dust, S.dust);
