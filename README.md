@@ -14,6 +14,7 @@ Adaptation numérique **non officielle** du jeu des 7 familles de la France inso
 - **Geste** : on penche la carte au doigt, on tape pour la retourner, on pince pour zoomer.
 - **Fenêtre i** : l'idée reçue et les arguments de la carte en grand.
 - **Ma collection** : on marque les cartes jouées. Une famille complète passe du doré à l'holo arc-en-ciel.
+- **Crée ta carte** : famille existante ou inventée, arguments, dessin au doigt et photo transformée en illustration. Les cartes restent sur l'appareil et portent la mention « Carte perso ». On les partage en image, en GIF animé, ou par un lien qui contient toute la carte, sans serveur.
 - **Hors-ligne et installable** sur l'écran d'accueil (iPhone et Android). Les mises à jour se font toutes seules.
 
 Tout tient dans une seule page (`site/index.html`), sans framework ni étape de compilation.
@@ -26,6 +27,7 @@ site/          l'app telle qu'elle est publiée (GitHub Pages sert ce dossier)
   sw.js        service worker (mode hors-ligne et mises à jour)
   cards/       cartes en haute définition + masques des effets
   thumbs/      miniatures pour la main
+  polices/     polices de « Crée ta carte », réduites aux caractères utiles
 outils/
   maj_contenu.py   régénère cartes, masques, textes et cache depuis le PDF du kit
   bilan.py         planche, avant/après et textes modifiés, à relire avant de publier
@@ -76,6 +78,7 @@ Pour un domaine personnalisé, modifie `site/CNAME`, ajoute un enregistrement DN
 ## Droits
 
 - **Code** (HTML, CSS, JavaScript, shaders, scripts) : licence MIT, voir `LICENSE`.
+- **Polices** de « Crée ta carte » (Anybody et Archivo) : licence SIL Open Font License, voir `site/polices/LICENCE.txt`.
 - **Contenu du jeu** (illustrations, textes des cartes, logos, visuels) : © La France insoumise. Il est repris ici d'après le kit « 7 familles », diffusé par le mouvement pour être partagé, et n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
 
 La France insoumise est libre de reprendre, modifier ou héberger ce projet.
