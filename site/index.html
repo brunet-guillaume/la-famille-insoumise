@@ -632,6 +632,7 @@
 </div></div>
 <div class="menu" id="partageMenu"><div role="menu" aria-label="Partager la carte">
   <button role="menuitem" id="menuImage"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><circle cx="7" cy="8" r="1.4"/><path d="M3 14.5l4-3.6 2.6 2.2 3.4-3.6 4.2 4"/></svg><span></span></button>
+  <button role="menuitem" id="menuGif"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><path d="M8.3 7.4v5.2l4.2-2.6z"/></svg><span></span></button>
   <button role="menuitem" id="menuLien"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.4 11.6a3.4 3.4 0 0 0 4.8 0l2.9-2.9a3.4 3.4 0 0 0-4.8-4.8l-1 1M11.6 8.4a3.4 3.4 0 0 0-4.8 0l-2.9 2.9a3.4 3.4 0 0 0 4.8 4.8l1-1"/></svg><span></span></button>
 </div></div>
 <div class="sheet-bg" id="sheetBg"></div>
@@ -1677,6 +1678,116 @@ const Lien = (() => {
       return { ...passe(flux(o.slice(0, -3)), {}), id: 'l' + e.toString(36) + empreinte(o, 5381).toString(36) };
     }
   };
+})();
+
+// ---------- la carte mise en scène, pour l'envoyer en image ou en GIF ----------
+// Même shader que la grande carte, dans un second canvas caché, sur le fond de l'app.
+const Vitrine = (() => {
+  const TRAME = 14, MARGE = 130;   // force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
+  // vue : { front, mask (images), S (réglages du shader), or (1 doré, 0 arc-en-ciel) }, l × h en pixels, part de la hauteur prise par la carte
+  function scene({ front, mask, S, or }, l, h, part) {
+    const toile = document.createElement('canvas'), fin = document.createElement('canvas'); toile.width = fin.width = l; toile.height = fin.height = h;
+    const o = { antialias: false, preserveDrawingBuffer: true }, gl2 = toile.getContext('webgl2', o), gl = gl2 || toile.getContext('webgl', o), x = fin.getContext('2d', { willReadFrequently: true });
+    const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; }, prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 aPos; attribute vec2 aUv; varying vec2 vUv; void main(){ vUv = aUv; gl_Position = aPos; }'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('shader'); gl.useProgram(prog);
+    const u = n => gl.getUniformLocation(prog, n), H = h * part, L = H * front.width / front.height, loin = H * 2.6;   // loin : distance de l'œil, comme dans l'app
+    [front, mask].forEach((im, k) => {
+      gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      for (const c of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + c], gl.CLAMP_TO_EDGE);
+      const mip = !k && gl2; if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    for (const [n, t, d] of [['aPos', 4, 0], ['aUv', 2, 16]]) { const a = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, t, gl.FLOAT, false, 24, d); }
+    gl.uniform1i(u('uTex'), 0); gl.uniform1i(u('uMask'), 1); gl.uniform2f(u('uTexel'), 1 / front.width, 1 / front.height); gl.uniform1f(u('uAspect'), front.height / front.width); gl.uniform1f(u('uLarg'), L);
+    gl.uniform4f(u('uBr'), S.dens, S.stri, S.sharp, S.speed); gl.uniform1f(u('uDust'), S.dust); gl.uniform1f(u('uBrAng'), S.ang * Math.PI / 180); gl.uniform4f(u('uOn'), 1, 1, 1, 1); gl.uniform1f(u('uGlare'), 1);
+    gl.uniform1f(u('uMode'), 3); gl.uniform1f(u('uRare'), or); gl.uniform1f(u('uRareB'), or); gl.uniform1f(u('uBack'), 0); gl.viewport(0, 0, l, h);
+
+    // fond de l'app et ombre de la carte, dessinés une fois pour toutes
+    const halo = (cy, rx, ry, c) => { x.save(); x.translate(l / 2, cy * h); x.scale(rx * l, ry * h); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); c.forEach(([p, q]) => g.addColorStop(p, q)); x.fillStyle = g; x.fillRect(-9, -9, 18, 18); x.restore(); };
+    x.fillStyle = '#0c0414'; x.fillRect(0, 0, l, h);
+    halo(1.08, 1.3, .5, [[0, 'rgba(209,39,28,.8)'], [.5, 'rgba(209,39,28,.3)'], [1, 'rgba(209,39,28,0)']]);
+    halo(-.08, 1.3, .66, [[0, '#4C0297'], [.45, 'rgba(76,2,151,.5)'], [1, 'rgba(76,2,151,0)']]);
+    x.save(); x.shadowColor = 'rgba(10,2,18,.6)'; x.shadowBlur = H * .05; x.shadowOffsetX = 2 * l; x.shadowOffsetY = H * .022; x.translate(-2 * l, 0);   // la forme reste hors du cadre : seule son ombre se voit
+    { const a = (l - L) / 2, b = (h - H) / 2, r = L * .05; x.fillStyle = '#000'; x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + L, b, a + L, b + H, r); x.arcTo(a + L, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + L, b, r); x.fill(); } x.restore();
+    const fond = document.createElement('canvas'); fond.width = l; fond.height = h; fond.getContext('2d').drawImage(fin, 0, 0);
+
+    return {
+      fin, x,
+      // px, py : inclinaison (-1 à 1), comme au doigt ; temps : scintillement ; eclat : avancée du reflet, ou -1
+      pose(px, py, temps, eclat, angle = S.angle) {
+        const ry = px * angle * Math.PI / 180, rx = -py * angle * .8 * Math.PI / 180, v = [];
+        for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+          // y vers le bas, z vers l'œil, comme en CSS : d'abord rotateX, puis rotateY
+          const X = a * L / 2, Y = b * H / 2, y = Y * Math.cos(rx), z = Y * Math.sin(rx), X2 = X * Math.cos(ry) + z * Math.sin(ry), Z = -X * Math.sin(ry) + z * Math.cos(ry), w = 1 - Z / loin;
+          v.push(X2 * 2 / l, -y * 2 / h, 0, w, (a + 1) / 2, (b + 1) / 2);
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(u('uPtr'), .5 - px * .75 * S.light, .5 - py * .75 * S.light); gl.uniform2f(u('uTilt'), px * S.light, py * S.light); gl.uniform1f(u('uTime'), temps); gl.uniform1f(u('uEclat'), eclat);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); x.drawImage(fond, 0, 0); x.drawImage(toile, 0, 0); return fin;
+      },
+      ferme() { gl.getExtension('WEBGL_lose_context')?.loseContext(); toile.width = fond.width = fin.width = 0; }
+    };
+  }
+
+  // ---------- GIF : une seule palette de 255 couleurs, et seulement les pixels qui changent d'une image à l'autre ----------
+  // images : fonction i → ImageData ; rend un Blob, ou null si « encore » répond non entre deux images
+  async function gif({ l, h, nb, delai, image, avance = () => {}, encore = () => true }) {
+    const pause = () => new Promise(ok => setTimeout(ok)), N = l * h;
+    // palette : découpage par variance d'un histogramme de toute l'animation, puis deux passes de recentrage
+    const hist = new Float64Array(32768 * 4);
+    for (let i = 0; i < nb; i += Math.max(1, Math.floor(nb / 8))) {
+      const d = image(i).data; for (let k = i % 3; k < N; k += 3) { const a = k * 4, c = (d[a] >> 3 << 10 | d[a + 1] >> 3 << 5 | d[a + 2] >> 3) * 4; hist[c]++; hist[c + 1] += d[a]; hist[c + 2] += d[a + 1]; hist[c + 3] += d[a + 2]; }
+      await pause(); if (!encore()) return null;
+    }
+    const pts = []; for (let c = 0; c < hist.length; c += 4) if (hist[c]) pts.push([hist[c + 1] / hist[c], hist[c + 2] / hist[c], hist[c + 3] / hist[c], Math.pow(hist[c], .7)]);   // puissance : les reflets rares gardent leurs couleurs
+    const mesure = b => {
+      let n = 0; const s = [0, 0, 0], q = [0, 0, 0]; for (const p of b) { n += p[3]; for (let k = 0; k < 3; k++) { s[k] += p[k] * p[3]; q[k] += p[k] * p[k] * p[3]; } }
+      const v = q.map((e, k) => (e - s[k] * s[k] / n) * [1, 1.6, .7][k]), axe = v.indexOf(Math.max(...v)); return { b, n, m: s.map(e => e / n), v: v[axe], axe };
+    };
+    const boites = [mesure(pts)];
+    while (boites.length < 255) {
+      let i = 0; boites.forEach((b, k) => { if (b.v > boites[i].v) i = k; }); const { b, axe, m } = boites[i], g = b.filter(p => p[axe] <= m[axe]), d = b.filter(p => p[axe] > m[axe]);
+      if (!g.length || !d.length) break; boites.splice(i, 1, mesure(g), mesure(d));
+    }
+    const pal = boites.map(b => b.m), proche = (r, g, b) => { let q = 1e9, j = 0; for (let k = 0; k < pal.length; k++) { const p = pal[k], x = r - p[0], y = g - p[1], z = b - p[2], e = x * x + 1.6 * y * y + .7 * z * z; if (e < q) { q = e; j = k; } } return j; };
+    for (let t = 0; t < 2; t++) { const s = pal.map(() => [0, 0, 0, 0]); for (const p of pts) { const q = s[proche(p[0], p[1], p[2])]; for (let k = 0; k < 3; k++) q[k] += p[k] * p[3]; q[3] += p[3]; } s.forEach((q, k) => { if (q[3]) pal[k] = [q[0] / q[3], q[1] / q[3], q[2] / q[3]]; }); await pause(); }
+    const coul = new Uint8Array(768); pal.forEach((p, k) => p.forEach((v, j) => { coul[k * 3 + j] = Math.round(v); }));
+    const table = new Int16Array(262144).fill(-1);   // couleur sur 18 bits → palette, remplie au fur et à mesure
+    const grain = new Float32Array(N); for (let y = 0, k = 0; y < h; y++) for (let q = 0; q < l; q++, k++) { const v = 52.9829189 * ((.06711056 * q + .00583715 * y) % 1); grain[k] = (v - Math.floor(v) - .5) * TRAME; }   // trame fixe : elle ne fourmille pas
+
+    const morceaux = [], mot = v => [v & 255, v >> 8];
+    morceaux.push(new Uint8Array([...'GIF89a'].map(c => c.charCodeAt(0)).concat(mot(l), mot(h), [0xF7, 0, 0])), coul, new Uint8Array([0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0]));
+    const vu = new Uint8Array(N).fill(255), idx = new Uint8Array(N), suite = new Int32Array(1 << 20); let tour = 0;
+    for (let i = 0; i < nb; i++) {
+      const d = image(i).data; let x0 = l, x1 = -1, y0 = h, y1 = -1;
+      for (let y = 0, k = 0, a = 0; y < h; y++) for (let q = 0; q < l; q++, k++, a += 4) {
+        const t = grain[k], r = Math.max(0, Math.min(255, d[a] + t)), g = Math.max(0, Math.min(255, d[a + 1] + t)), b = Math.max(0, Math.min(255, d[a + 2] + t)), v = vu[k];
+        if (i) { const e = v * 3, p = r - coul[e], s = g - coul[e + 1], u = b - coul[e + 2]; if (p * p + 1.6 * s * s + .7 * u * u < MARGE) { idx[k] = 255; continue; } }   // assez proche : le pixel déjà affiché reste
+        const c = r >> 2 << 12 | g >> 2 << 6 | b >> 2; let n = table[c]; if (n < 0) n = table[c] = proche((r >> 2 << 2) + 2, (g >> 2 << 2) + 2, (b >> 2 << 2) + 2);
+        if (i && n === v) { idx[k] = 255; continue; }
+        idx[k] = vu[k] = n; if (q < x0) x0 = q; if (q > x1) x1 = q; if (y < y0) y0 = y; y1 = y;
+      }
+      if (x1 < 0) x0 = x1 = y0 = y1 = 0;
+      const lw = x1 - x0 + 1, lh = y1 - y0 + 1; morceaux.push(new Uint8Array([0x21, 0xF9, 4, i ? 5 : 4, ...mot(delai), 255, 0, 0x2C, ...mot(x0), ...mot(y0), ...mot(lw), ...mot(lh), 0, 8]));
+      // LZW, en blocs de 255 octets
+      let s = new Uint8Array(N + 4096), n = 1, debut = 0, acc = 0, nbits = 0, taille = 9, libre = 258, pre = -1; tour++;
+      const octet = v => { if (n - debut > 255) { s[debut] = 255; debut = n++; } if (n + 2 > s.length) { const z = new Uint8Array(s.length * 2); z.set(s); s = z; } s[n++] = v; };
+      const code = c => { acc |= c << nbits; nbits += taille; while (nbits >= 8) { octet(acc & 255); acc >>>= 8; nbits -= 8; } };
+      code(256);
+      for (let y = y0; y <= y1; y++) for (let k = y * l + x0, f = k + lw; k < f; k++) {
+        const c = idx[k]; if (pre < 0) { pre = c; continue; }
+        const cle = pre << 8 | c, e = suite[cle]; if (e >>> 12 === tour) { pre = e & 4095; continue; }
+        code(pre); if (libre < 4096) { suite[cle] = tour << 12 | libre++; if (libre > 1 << taille && taille < 12) taille++; } else { code(256); taille = 9; libre = 258; tour++; } pre = c;
+      }
+      code(pre); if (libre === 1 << taille && taille < 12) taille++; code(257); if (nbits) octet(acc & 255); s[debut] = n - debut - 1; if (s[debut]) s[n++] = 0;
+      morceaux.push(s.slice(0, n)); avance((i + 1) / nb); await pause(); if (!encore()) return null;
+    }
+    morceaux.push(new Uint8Array([0x3B])); return new Blob(morceaux, { type: 'image/gif' });
+  }
+  return { scene, gif };
 })();
 </script>
 
@@ -2928,39 +3039,54 @@ const Lien = (() => {
     let pret = { cle: '', url: '' };
     function prepareLien(c){
       const cle = c.id + c.maj; if (pret.cle === cle) return;
-      const p = pret = { cle, url: '' }; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
+      const p = pret = { cle, url: '' }; offre = null; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
       p.attente = lien(c.id).then(({ url, photo }) => { p.url = url; if (p === pret){ $('partagePhoto').hidden = !photo; $('partageLong').hidden = url.length < 1000; } }).catch(() => {});
     }
-    // la carte en pleine qualité, redessinée depuis ses calques
-    async function enImage(id){
-      const [c] = await Promise.all([perso.lit(id), CartePerso.charge()]), i = calques(c.illus), ph = i.photo ? await ouvrePhoto(i.photo) : null, toile = document.createElement('canvas');
-      CartePerso.rendre({ ...c, famille: deFamille(c), illus: { ...i, photo: ph } }, { image: toile });
-      const b = await blob(toile, 'image/png'); toile.width = 0; if (ph) ph.width = 0;
-      const nom = c.nom.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      return new File([b], `carte-${nom || 'perso'}.png`, { type: 'image/png' });
+    // la carte penchée, avec ses reflets : une image, puis une boucle animée
+    async function enScene(p, c, or){
+      const d = await imagesDe(c), vue = { front: d[0], mask: d[1], S, or }, nom = c.n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perso';
+      if (p.or !== or) return;   // jouée entre-temps : un autre passage s'en occupe
+      let v = Vitrine.scene(vue, 1440, 1800, .86), f;
+      try { f = new File([await blob(v.pose(-.55, .35, 2, -1, 16), 'image/jpeg', .92)], `carte-${nom}.jpg`, { type: 'image/jpeg' }); } finally { v.ferme(); }
+      if (p.or !== or) return; p.image = f; p.vue?.();
+      const l = 480, h = 600, nb = 40; v = Vitrine.scene(vue, l, h, .9);
+      try {
+        // un tour complet de l'inclinaison et du scintillement : la boucle se referme sans saut
+        const image = i => { const q = i / nb * 2 * Math.PI; v.pose(Math.sin(q) * .6, Math.cos(q) * .35, q / .7, -1, 16); return v.x.getImageData(0, 0, l, h); };
+        const g = await Vitrine.gif({ l, h, nb, delai: 7, image, avance: n => { p.avance = n; p.suit?.(n); }, encore: () => p.or === or && pret === p });
+        if (g) p.gif = new File([g], `carte-${nom}.gif`, { type: 'image/gif' });
+      } finally { v.ferme(); }
     }
     let dire = 0;
     const signale = s => { bouton('partageBtn', s); clearTimeout(dire); dire = setTimeout(() => bouton('partageBtn', 'Partager'), 2200); };
-    const pretA = async (p, quoi, attente) => { if (!p[quoi]){ clearTimeout(dire); bouton('partageBtn', 'Un instant…', true); await p[attente]; bouton('partageBtn', 'Partager'); } return p[quoi]; };
     async function copie(u){
       let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
       signale(ok ? 'Lien copié' : 'Impossible ici');
     }
     const auDoigt = () => navigator.share && matchMedia('(pointer: coarse)').matches;
     $('menuLien').addEventListener('click', async () => {
-      const url = await pretA(pret, 'url', 'attente');
-      if (!url) return signale('Impossible ici');
-      if (!auDoigt()) return copie(url);
-      try { await navigator.share({ url }); } catch (e) { if (e.name !== 'AbortError') copie(url); }
+      const p = pret; if (!p.url){ bouton('partageBtn', 'Un instant…', true); await p.attente; bouton('partageBtn', 'Partager'); }
+      if (!p.url) return signale('Impossible ici');
+      if (!auDoigt()) return copie(p.url);
+      try { await navigator.share({ url: p.url }); } catch (e) { if (e.name !== 'AbortError') copie(p.url); }
     });
-    $('menuImage').addEventListener('click', async () => {
-      const f = await pretA(pret, 'image', 'dessin');
-      if (!f) return signale('Impossible ici');
+    let offre = null;   // fichier prêt trop tard pour l'iPhone, qui n'ouvre le partage que juste après un toucher : le bouton l'envoie au toucher suivant
+    async function envoie(f, quoi){
       if (auDoigt() && navigator.canShare && navigator.canShare({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) {
         if (e.name === 'AbortError') return;
-        if (e.name === 'NotAllowedError') return signale('Prête, réessaie');   // dessin trop long : le toucher ne compte plus, mais l'image est gardée
+        if (e.name === 'NotAllowedError'){ clearTimeout(dire); offre = [f, quoi]; return bouton('partageBtn', 'Envoyer ' + quoi); }
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); signale('Image téléchargée');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); signale('Téléchargé');
+    }
+    for (const [id, cle, quoi] of [['menuImage', 'image', "l'image"], ['menuGif', 'gif', 'le GIF']]) $(id).addEventListener('click', async () => {
+      const p = pret;
+      if (!p[cle]){
+        clearTimeout(dire); const dis = n => { if (p === pret) bouton('partageBtn', cle === 'gif' && n ? `GIF ${Math.round(n * 100)} %` : 'Un instant…', true); };
+        dis(p.avance); if (cle === 'gif') p.suit = dis;
+        await (cle === 'gif' ? p.scene : Promise.race([p.scene, new Promise(ok => { p.vue = ok; })])); p.suit = null;
+        if (p !== pret) return; bouton('partageBtn', 'Partager');
+      }
+      if (p[cle]) envoie(p[cle], quoi); else signale('Impossible ici');
     });
 
     // ----- carte reçue : montrée avant d'être gardée -----
@@ -3037,7 +3163,7 @@ const Lien = (() => {
         if (oui){ const r = bt.getBoundingClientRect(), p = m.firstElementChild.style; p[cote] = (cote === 'left' ? r.left : innerWidth - r.right) + 'px'; p.bottom = Math.min(innerHeight - r.top + 10, innerHeight - 130) + 'px'; }
         m.classList.toggle('on', oui); bt.setAttribute('aria-expanded', oui); if (oui) m.querySelector('button').focus({ preventScroll: true });
       };
-      bt.addEventListener('click', () => { if (avant) avant(); deplie(true); });
+      bt.addEventListener('click', () => { if (!avant || avant() !== false) deplie(true); });
       m.addEventListener('click', () => deplie(false));   // à côté, ou sur un choix
       window.addEventListener('resize', () => deplie(false));
       window.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')){ e.stopImmediatePropagation(); deplie(false); bt.focus({ preventScroll: true }); } }, true);   // le menu d'abord, la fenêtre ensuite
@@ -3045,9 +3171,11 @@ const Lien = (() => {
     menu($('plusBtn'), $('plusMenu'), 'right');
     $('menuCree').addEventListener('click', () => ouvre()); $('menuColle').addEventListener('click', coller);
     menu($('partageBtn'), $('partageMenu'), 'left', () => {
-      const p = pret, id = CARDS[cur].id, doigt = auDoigt();
-      $('menuImage').lastElementChild.textContent = doigt ? "Envoyer l'image" : "Télécharger l'image"; $('menuLien').lastElementChild.textContent = doigt ? 'Envoyer le lien' : 'Copier le lien';
-      if (!p.image) p.dessin = new Promise(ok => setTimeout(ok, 260)).then(() => enImage(id)).then(f => { p.image = f; }).catch(() => {});   // après l'ouverture du menu, et avant le choix : l'iPhone veut l'image tout de suite après le toucher
+      if (offre){ const o = offre; offre = null; bouton('partageBtn', 'Partager'); envoie(...o); return false; }
+      const p = pret, c = CARDS[cur], or = holo(cur) ? 0 : 1, doigt = auDoigt();
+      [['menuImage', "l'image"], ['menuGif', 'le GIF'], ['menuLien', 'le lien']].forEach(([id, n]) => { $(id).lastElementChild.textContent = (doigt ? 'Envoyer ' : n === 'le lien' ? 'Copier ' : 'Télécharger ') + n; });
+      // préparés dès l'ouverture du menu, avant le choix ; à refaire si la carte vient d'être jouée, ses reflets ont changé
+      if (p.or !== or){ p.or = or; p.image = p.gif = null; p.avance = 0; p.scene = new Promise(ok => setTimeout(ok, 260)).then(() => enScene(p, c, or)).catch(() => {}); }
     });
     $('cVue').addEventListener('click', () => { if ($('cVue').classList.toggle('grand')) setTimeout(() => E && apercu(false), 40); });
     // ----- clavier du téléphone : il recouvre la page sans la prévenir, seul visualViewport donne la partie encore visible -----
