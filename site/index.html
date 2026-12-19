@@ -489,9 +489,14 @@
   .creer .onglets button { padding: 9px; border: 1.5px solid transparent; border-radius: 999px; background: none; color: inherit; opacity: .6; font: 600 15px/1.2 system-ui; cursor: pointer; transition: border-color .2s, opacity .2s; }
   .creer .onglets [aria-selected=true] { border-color: var(--fc); background: rgba(255,255,255,.06); opacity: 1; }
   .creer .planche { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-  .creer #cCadre { cursor: grab; } .creer #cCadre:active { cursor: grabbing; }
-  .creer .outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 12px; }
-  .creer .outils .ronds { margin: 0; }
+  .creer .planche.cadre { cursor: grab; } .creer .planche.cadre:active { cursor: grabbing; }
+  .creer #cChoisir { margin-top: 12px; }
+  /* un point quand le calque contient quelque chose */
+  .creer .onglets button::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--fc); vertical-align: 2px; scale: 0; transition: scale .2s; }
+  .creer .onglets button:not(.plein)::after { margin-left: -6px; }
+  .creer .onglets .plein::after { scale: 1; }
+  .creer .outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .creer .outils .ronds { margin: 0; gap: 7px; }
   .creer .outils .ronds button { width: 30px; height: 30px; }
   .creer .outil { min-width: 38px; height: 38px; padding: 0 10px; border: 1.5px solid rgba(255,255,255,.14); border-radius: 999px; background: none; color: inherit; font: 600 14px/1 system-ui; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .creer .outil[aria-checked=true], .creer .outil[aria-pressed=true] { border-color: var(--fc); background: rgba(255,255,255,.06); }
@@ -679,8 +684,8 @@
       <fieldset>
         <legend>Son illustration</legend>
         <div class="onglets" role="tablist"><button type="button" role="tab" id="cTabDessin">Dessiner</button><button type="button" role="tab" id="cTabPhoto">Une photo</button></div>
+        <div class="fenetre" id="cFenetre"><canvas class="planche" id="cPlanche" width="1013" height="467" role="img"></canvas><div class="attente" role="status"><i class="anneau"></i><span id="cOccupe"></span></div></div>
         <div id="cDessin">
-          <canvas class="planche" id="cPlanche" width="1013" height="467" role="img" aria-label="Zone de dessin"></canvas>
           <div class="outils">
             <div class="ronds" id="cEncres" role="radiogroup" aria-label="Couleur du crayon"></div>
             <div class="groupe" id="cTailles" role="radiogroup" aria-label="Épaisseur"></div>
@@ -695,8 +700,7 @@
           <button type="button" class="bouton" id="cChoisir"><i class="anneau"></i><span>Choisir une photo</span></button>
           <input type="file" id="cFichier" accept="image/*" hidden>
           <div id="cReglages" hidden>
-            <div class="fenetre" id="cFenetre"><canvas class="planche" id="cCadre" width="506" height="233" role="img" aria-label="Cadrage : glisse la photo pour la déplacer"></canvas><div class="attente" role="status"><i class="anneau"></i><span id="cOccupe"></span></div></div>
-            <div class="zoom"><input type="range" id="cZoom" min="1" max="4" step="0.01" aria-label="Zoom"><button type="button" class="outil" id="cChanger">Changer</button></div>
+            <div class="zoom"><input type="range" id="cZoom" min="1" max="4" step="0.01" aria-label="Zoom"><button type="button" class="outil" id="cChanger">Changer</button><button type="button" class="outil" id="cRetire">Retirer</button></div>
             <div class="styles" id="cStyles" role="radiogroup" aria-label="Style de la photo"></div>
           </div>
           <p class="note">La photo reste sur ton appareil.</p>
@@ -1273,12 +1277,39 @@ const CartePerso = (() => {
   const NATUREL = 1013;   // largeur du cadre de l'illustration sur la carte
   // q : taille de calcul. Le style d'une photo est long à calculer : en réduit pendant la création, en entier à l'enregistrement
   function illustration(illus, C, l, h, rapide, q = 1) {
-    if (!illus || !illus.photo) return peinture(illus, C, l, h);
+    if (!illus || !illus.photo) return peinture(null, C, l, h);
     l = Math.round(l * q); h = Math.round(h * q);
     const cle = [illus.style, illus.x, illus.y, illus.zoom, C.moyen, l, h].join(), vieux = illus.prete;
     if (vieux && (vieux.cle === cle || rapide)) return vieux.cle === cle ? vieux.c : peinture({ image: vieux.c }, C, l, h);
     const c = peinture(illus, C, l, h); if (vieux) vieux.c.width = 0;
     illus.prete = { cle, c }; return c;
+  }
+  // photo dans un cadre l × h : elle le couvre ; x et y (0 à 1) : point de la photo à garder au centre
+  function placePhoto(illus, l, h) {
+    const i = illus.photo, w = i.naturalWidth || i.width, v = i.naturalHeight || i.height, k = Math.max(l / w, h / v) * (illus.zoom || 1);
+    const borne = (taille, cadre, p) => Math.min(0, Math.max(cadre - taille, cadre / 2 - taille * p));
+    return { k, w: w * k, h: v * k, x: borne(w * k, l, illus.x ?? .5), y: borne(v * k, h, illus.y ?? .5) };
+  }
+  // le dessin est noté aux cotes d'un cadre haut de h0 ; le texte peut avoir changé cette hauteur depuis.
+  // Sur une photo il la suit exactement ; seul, il rétrécit pour tenir en entier. Point du cadre = point noté × k + (x, y)
+  function pose(illus, h) {
+    const l = NATUREL, h0 = illus.h0 || 467;
+    if (illus.photo) { const a = placePhoto(illus, l, h0), b = placePhoto(illus, l, h), k = b.k / a.k; return { k, x: b.x - a.x * k, y: b.y - a.y * k }; }
+    const k = Math.min(1, h / h0); return { k, x: (l - l * k) / 2, y: (h - h0 * k) / 2 };
+  }
+  const encre = (C, nom) => ({ noir: mele(C.trait, '#000000', .3), fonce: mele(C.moyen, C.trait, .65), moyen: C.moyen, clair: C.clair, blanc: '#ffffff' }[nom] || C.trait);
+  function dessin(x, illus, C, h) {
+    if (!illus || !illus.traits || !illus.traits.length) return;
+    const o = pose(illus, h); x.save(); x.translate(o.x, o.y); x.scale(o.k, o.k); x.lineCap = x.lineJoin = 'round';
+    for (const t of illus.traits) {
+      x.strokeStyle = x.fillStyle = encre(C, t.c); x.lineWidth = t.e;
+      const p = t.p; x.beginPath(); x.moveTo(...p[0]);
+      if (p.length === 1) x.lineTo(p[0][0] + .01, p[0][1]);
+      for (let i = 1; i < p.length; i++) { const a = p[i], b = p[i + 1]; b ? x.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) : x.lineTo(...a); }
+      if (t.plein) { x.closePath(); x.fill(); }
+      x.stroke();
+    }
+    x.restore();
   }
   function peinture(illus, C, l, h, c = document.createElement('canvas')) {
     const q = l / NATUREL;
@@ -1286,10 +1317,7 @@ const CartePerso = (() => {
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = illus && illus.vite ? 'low' : 'high';   // « low » laisse un grain que les styles amplifient
     if (illus && illus.image) { const i = illus.image, k = Math.max(l / i.width, h / i.height); x.drawImage(i, (l - i.width * k) / 2, (h - i.height * k) / 2, i.width * k, i.height * k); return c; }
     if (illus && illus.photo) {
-      // la photo couvre tout le cadre ; x et y (0 à 1) : point de la photo à garder au centre
-      const i = illus.photo, w = i.naturalWidth || i.width, v = i.naturalHeight || i.height, k = Math.max(l / w, h / v) * (illus.zoom || 1);
-      const borne = (taille, cadre, p) => Math.min(0, Math.max(cadre - taille, cadre / 2 - taille * p));
-      x.drawImage(i, borne(w * k, l, illus.x ?? .5), borne(v * k, h, illus.y ?? .5), w * k, v * k);
+      const o = placePhoto(illus, l, h); x.drawImage(illus.photo, o.x, o.y, o.w, o.h);
       if (illus.style === 'points') points(x, C, l, h, q);
       else if (STYLES[illus.style]) dessinee(x, C, l, h, STYLES[illus.style], q);
       else { teinte(x, C, l, h); trame(x, l, h, mele(C.moyen, C.trait, .6), .42, q); }
@@ -1298,20 +1326,6 @@ const CartePerso = (() => {
     x.fillStyle = mele(C.moyen, C.trait, .2); x.fillRect(0, 0, l, h);
     const g = x.createLinearGradient(0, 0, l * .5, 0); g.addColorStop(0, C.trait + '73'); g.addColorStop(1, C.trait + '00'); x.fillStyle = g; x.fillRect(0, 0, l, h);
     trame(x, l, h, mele(C.moyen, C.trait, .72), .6, q);
-    if (illus && illus.traits) {
-      // le dessin tient toujours en entier, même quand le texte réduit la place : seul le fond s'étend
-      const k = Math.min(l / illus.w, h / illus.h); x.save(); x.translate((l - illus.w * k) / 2, (h - illus.h * k) / 2); x.scale(k, k); x.lineCap = x.lineJoin = 'round';
-      for (const t of illus.traits) {
-        x.strokeStyle = x.fillStyle = { noir: mele(C.trait, '#000000', .3), clair: C.clair, moyen: C.moyen, blanc: '#ffffff' }[t.c] || C.trait; x.lineWidth = t.e;
-        const p = t.p; x.beginPath(); x.moveTo(...p[0]);
-        if (p.length === 1) x.lineTo(p[0][0] + .01, p[0][1]);
-        for (let i = 1; i < p.length; i++) { const a = p[i], b = p[i + 1]; b ? x.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) : x.lineTo(...a); }
-        if (t.plein) { x.closePath(); x.fill(); }
-        x.stroke();
-      }
-      x.restore();
-      trame(x, l, h, mele(C.moyen, C.trait, .5), .22, q);   // légère sur le dessin, pour qu'il garde son éclat
-    }
     return c;
   }
 
@@ -1382,7 +1396,7 @@ const CartePerso = (() => {
     cadre(x, C, 91, i0, 1147, i1, C.moyen); rond(m, 86, i0 - 5, 1152, i1 + 5, 24); m.fillStyle = '#00f'; m.fill();
     cadre(x, C, 108, i0 + 18, 1131, i1 - 17, C.moyen, 14);
     const il = 1013, ih = Math.round(illusH - 45);
-    x.save(); rond(x, 113, i0 + 23, 1126, i0 + 23 + ih, 10); x.clip(); const im = illustration(d.illus, C, il, ih, d.rapide, d.q); x.drawImage(im, 113, i0 + 23, il, ih); x.restore();
+    x.save(); rond(x, 113, i0 + 23, 1126, i0 + 23 + ih, 10); x.clip(); const im = illustration(d.illus, C, il, ih, d.rapide, d.q); x.drawImage(im, 113, i0 + 23, il, ih); x.translate(113, i0 + 23); dessin(x, d.illus, C, ih); x.restore();
     if (!d.illus || !d.illus.prete || d.illus.prete.c !== im) im.width = 0;
 
     const corps = 31.5 * e / capitale(P.texte), esp = largeur(' ', P.texte, corps); x.font = `${corps}px ${P.texte}`;
@@ -1414,7 +1428,7 @@ const CartePerso = (() => {
     document.fonts.add(f);
   }
   const charge = (base = 'polices/') => pret ||= Promise.all(['titre', 'famille', 'texte', 'chiffre'].map(q => police(q, `${base}${q === 'chiffre' ? 'chiffres' : q}.woff2`))).catch(e => { pret = null; throw e; });
-  return { rendre, illustration, peinture, charge, nuances, COULEURS, L, H };
+  return { rendre, illustration, peinture, dessin, encre, pose, charge, nuances, COULEURS, L, H };
 })();
 </script>
 
@@ -2276,7 +2290,7 @@ const CartePerso = (() => {
     const $ = id => document.getElementById(id), feuille = $('creerSheet');
     const NOMS = ['Le premier argument qui te vient', 'Un chiffre ou un exemple', 'Une question à lui retourner', 'Le mot de la fin'];
     const COULEURS = ['#1f9e8f', '#e8505b', '#9a5b2e', '#2f8f4e', '#1d8fd1', '#8e44c9', '#7b828c'];
-    const ENCRES = [['noir', 'Noir'], ['clair', 'Clair'], ['moyen', 'Couleur de la famille'], ['blanc', 'Blanc']], TAILLES = [6, 13, 28];
+    const ENCRES = [['noir', 'Noir'], ['fonce', 'Foncé'], ['moyen', 'Couleur de la famille'], ['clair', 'Clair'], ['blanc', 'Blanc']], TAILLES = [6, 13, 28];
     const STYLES = [['', 'Photo'], ['leger', 'Léger'], ['dessin', 'Dessin'], ['encre', 'Encre'], ['points', 'Points']];
     const L = 1013, HP = 467;   // planche à dessin, aux cotes du cadre de l'illustration
     // cadrage d'une photo : le plus fin possible tant que le style se calcule vite sur cet appareil (cout : millisecondes par pixel, pour chaque style)
@@ -2286,10 +2300,11 @@ const CartePerso = (() => {
     let photo = null;           // sa photo, prête à dessiner : { photo: canvas, x, y, zoom, style }
     let encre = 'noir', taille = 13, aplat = false, effaces = null, hauteur = HP, minuteur = 0, demande = 0, garde = 0;
 
-    const vierge = () => ({ id: 'brouillon', nom: '', num: 7, famille: 0, famNom: '', famCouleur: COULEURS[0], idee: '', args: [''], illus: { mode: 'dessin', traits: [], photo: null, x: .5, y: .5, zoom: 1, style: 'dessin' } });
+    const vierge = () => ({ id: 'brouillon', nom: '', num: 7, famille: 0, famNom: '', famCouleur: COULEURS[0], idee: '', args: [''], illus: { mode: 'dessin', traits: [], h0: HP, photo: null, x: .5, y: .5, zoom: 1, style: 'dessin' } });
     const famille = () => E.famille === 'perso' ? { nom: E.famNom || 'Famille à toi', couleur: E.famCouleur } : E.famille;
     const teintes = () => E.famille === 'perso' ? CartePerso.nuances(E.famCouleur) : CartePerso.COULEURS[E.famille];
-    const illustration = () => E.illus.mode === 'photo' ? photo && Object.assign(photo, { x: E.illus.x, y: E.illus.y, zoom: E.illus.zoom, style: E.illus.style }) : { traits: E.illus.traits, w: L, h: HP };
+    // les deux calques, la photo dessous et le dessin dessus ; E.illus.mode : celui qu'on modifie
+    const illustration = () => { const { x, y, zoom, style, traits, h0 } = E.illus; return Object.assign(photo || {}, { x, y, zoom, style, traits, h0 }); };
     const donnees = (rapide, fin) => ({
       nom: E.nom.trim() || 'Ton personnage', num: E.num || 1, famille: famille(), idee: E.idee.trim() || 'pense que…',
       args: E.args.some(a => a.trim()) ? E.args : ['Ton premier argument…'], illus: illustration(), rapide, q: fin || $('cVue').classList.contains('grand') ? 1 : Q
@@ -2300,7 +2315,7 @@ const CartePerso = (() => {
       const r = CartePerso.rendre(donnees(rapide), { image: $('cApercu') });
       $('cAlerte').textContent = sansPolice ? "Les polices de la carte n'ont pas pu se charger. Ferme cette fenêtre puis rouvre-la : ton brouillon est gardé." : r.trop ? 'Ça déborde : raccourcis un peu tes arguments pour que la carte reste lisible.' : '';
       $('cSauve').disabled = r.trop || sansPolice; $('cSauve').style.opacity = $('cSauve').disabled ? .45 : '';
-      if (Math.abs(r.hauteur - hauteur) > 2){ hauteur = r.hauteur; if (!rapide && E.illus.mode === 'photo') cadre(); }
+      hauteur = r.hauteur; if (pl.height !== hauteur && !(rapide && photo)) planche();   // le cadre a toujours la forme qu'il aura sur la carte
     }
     function maj(){
       if (!demande) demande = requestAnimationFrame(() => { demande = 0; apercu(true); });
@@ -2325,8 +2340,9 @@ const CartePerso = (() => {
       const C = teintes(); feuille.style.setProperty('--fc', C.moyen);
       $('cFamNom').textContent = E.famille === 'perso' ? '' : FAMS[E.famille]; $('cFamNom').hidden = E.famille === 'perso';
       $('cFamPerso').hidden = E.famille !== 'perso';
-      choix($('cEncres'), ENCRES, (b, [k, n]) => { b.style.setProperty('--c', { noir: C.trait, clair: C.clair, moyen: C.moyen, blanc: '#fff' }[k]); b.setAttribute('aria-label', n); if (k === 'noir') b.style.outline = '1px solid rgba(255,255,255,.3)'; }, () => ENCRES.find(e => e[0] === encre), v => { encre = v[0]; });
-      planche(); if (photo && E.illus.mode === 'photo' && !feuille.classList.contains('prepare')) { restyle(); vignettes(); }
+      choix($('cEncres'), ENCRES, (b, [k, n]) => { b.style.setProperty('--c', CartePerso.encre(C, k)); b.setAttribute('aria-label', n); if (k === 'noir' || k === 'fonce') b.style.outline = '1px solid rgba(255,255,255,.3)'; }, () => ENCRES.find(e => e[0] === encre), v => { encre = v[0]; });
+      if (feuille.classList.contains('prepare')) return;
+      if (photo){ restyle(); vignettes(); } else planche();
     }
     function montreFamilles(){
       choix($('cFams'), [0, 1, 2, 3, 4, 5, 6, 'perso'], (b, f) => {
@@ -2399,28 +2415,65 @@ const CartePerso = (() => {
     $('cNum').addEventListener('focus', e => setTimeout(() => e.target.select()));   // taper remplace le numéro
     $('cNum').addEventListener('blur', e => { E.num ||= 1; e.target.value = E.num; });
 
-    // ----- dessin -----
-    const pl = $('cPlanche'); let trace = null, image = 0;
-    function planche(){
-      if (image) return;
-      image = requestAnimationFrame(() => {
-        image = 0; CartePerso.peinture({ traits: E.illus.traits, w: L, h: HP }, teintes(), L, HP, pl);
-        $('cAnnule').disabled = !E.illus.traits.length && !effaces; $('cEfface').disabled = !E.illus.traits.length;
-      });
+    // ----- le cadre : photo ou aplat, puis le dessin -----
+    const pl = $('cPlanche'); let trace = null, image = 0, uni = null, vif = null;
+    const planche = () => { image ||= requestAnimationFrame(() => { image = 0; if (E) compose(); }); };
+    function compose(){
+      const i = illustration(), C = teintes(), f = fond(C);
+      if (pl.height !== hauteur) pl.height = hauteur;
+      const x = pl.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, L, hauteur); CartePerso.dessin(x, i, C, hauteur);
+      $('cAnnule').disabled = !E.illus.traits.length && !effaces; $('cEfface').disabled = !E.illus.traits.length;
+      $('cTabDessin').classList.toggle('plein', !!E.illus.traits.length); $('cTabPhoto').classList.toggle('plein', !!photo);
     }
-    const point = e => { const r = pl.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * L), Math.round((e.clientY - r.top) / r.height * HP)]; };
+    function fond(C){
+      if (!photo){
+        const cle = C.moyen + hauteur; if (!uni || uni.cle !== cle) uni = { cle, c: CartePerso.peinture(null, C, L, hauteur, uni ? uni.c : undefined) };
+        return uni.c;
+      }
+      // pendant le geste : couleurs seules, c'est instantané ; le style revient quand on lâche
+      if (bouge) return vif = CartePerso.peinture({ ...photo, style: '', vite: true }, C, 506, Math.round(hauteur * 506 / L), vif || undefined);
+      let im;   // calculé une fois, l'aperçu de la carte reprend la même image
+      const nouveau = !cout[photo.style];
+      while (!im || (nouveau && finesse(photo.style) > im.width)){   // premier essai plus rapide que prévu : on affine tout de suite
+        finesse(photo.style);
+        const avant = photo.prete && photo.prete.c, t = performance.now();
+        im = CartePerso.illustration(photo, C, L, hauteur, false, Q);
+        if (im !== avant) cout[photo.style] = (performance.now() - t) / LC / LC;
+      }
+      LC = im.width; Q = LC / L; return im;
+    }
+    // renote le dessin aux cotes du cadre actuel : à faire avant de toucher à la photo, qu'il ne doit pas suivre à ce moment-là
+    function cale(){
+      const i = E.illus; if (i.h0 === hauteur) return;
+      const o = CartePerso.pose(illustration(), hauteur), r = v => Math.round(v * 10) / 10;
+      for (const t of [...i.traits, ...effaces || []]){ t.e = r(t.e * o.k); t.p = t.p.map(([x, y]) => [r(x * o.k + o.x), r(y * o.k + o.y)]); }
+      i.h0 = hauteur;
+    }
+
+    // ----- dessin -----
+    const point = e => { const r = pl.getBoundingClientRect(), o = trace.pose; return [Math.round(((e.clientX - r.left) / r.width * L - o.x) / o.k), Math.round(((e.clientY - r.top) / r.height * hauteur - o.y) / o.k)]; };
+    function trait(e){
+      if (trace) return;
+      effaces = null; const i = E.illus; if (!i.traits.length || (!photo && hauteur > i.h0)) cale();
+      trace = { doigt: e.pointerId, pose: CartePerso.pose(illustration(), hauteur) };
+      trace.t = { c: encre, e: Math.round(taille / trace.pose.k * 10) / 10, p: [point(e)] }; if (aplat) trace.t.plein = 1;
+      i.traits.push(trace.t); planche();
+    }
     pl.addEventListener('pointerdown', e => {
-      if (trace || e.button) return;
-      e.preventDefault(); pl.setPointerCapture(e.pointerId); effaces = null;
-      trace = { c: encre, e: taille, p: [point(e)] }; if (aplat) trace.plein = 1; trace.doigt = e.pointerId;
-      E.illus.traits.push(trace); planche();
+      if (e.button || !E) return;
+      e.preventDefault(); pl.setPointerCapture(e.pointerId);
+      if (E.illus.mode === 'dessin') trait(e); else if (photo) saisit(e);
     });
     pl.addEventListener('pointermove', e => {
+      if (doigts.has(e.pointerId)) return glisse(e);
       if (!trace || e.pointerId !== trace.doigt) return;
-      for (const q of e.getCoalescedEvents?.() || [e]){ const p = point(q), d = trace.p[trace.p.length - 1]; if (Math.hypot(p[0] - d[0], p[1] - d[1]) > 4) trace.p.push(p); }
+      const t = trace.t; for (const q of e.getCoalescedEvents?.() || [e]){ const p = point(q), d = t.p[t.p.length - 1]; if (Math.hypot(p[0] - d[0], p[1] - d[1]) > 4) t.p.push(p); }
       planche();
     });
-    const leve = e => { if (!trace || e.pointerId !== trace.doigt) return; delete trace.doigt; trace = null; planche(); maj(); };
+    const leve = e => {
+      if (doigts.delete(e.pointerId)){ if (!doigts.size) fini(); return; }
+      if (trace && e.pointerId === trace.doigt){ trace = null; planche(); maj(); }
+    };
     pl.addEventListener('pointerup', leve); pl.addEventListener('pointercancel', leve);
     $('cAplat').addEventListener('click', () => { aplat = !aplat; $('cAplat').setAttribute('aria-pressed', aplat); });
     $('cAnnule').addEventListener('click', () => { if (effaces){ E.illus.traits = effaces; effaces = null; } else E.illus.traits.pop(); planche(); maj(); });
@@ -2437,28 +2490,13 @@ const CartePerso = (() => {
       if (n !== tour) return;
       try { travail(); } finally { dit(''); }
     }
-    const restyle = () => occupe('Style en cours…', () => { cadre(); maj(); });
+    const restyle = () => occupe('Style en cours…', () => { compose(); maj(); });
     // l'iPhone met parfois plusieurs secondes à préparer la photo avant de la donner à la page
-    const attendPhoto = texte => { bouton('cChoisir', texte || 'Choisir une photo', texte); dit(texte); };
+    const attendPhoto = texte => { bouton('cChoisir', texte || 'Choisir une photo', texte); dit(photo && texte); };
 
     // ----- photo : cadrage au doigt, puis style -----
-    const ca = $('cCadre'), doigts = new Map(); let bouge = false, serie = 0, attente = 0;
+    const doigts = new Map(); let bouge = false, serie = 0, attente = 0;
     const hCadre = () => Math.round(hauteur * Q);
-    function cadre(){
-      if (!photo) return;
-      illustration();
-      // pendant le geste : couleurs seules, c'est instantané ; le style revient quand on lâche
-      if (bouge){ CartePerso.peinture({ ...photo, style: '', vite: true }, teintes(), 506, Math.round(hauteur * 506 / L), ca); return; }
-      let im;   // calculé une fois, l'aperçu de la carte reprend la même image
-      const nouveau = !cout[photo.style];
-      while (!im || (nouveau && finesse(photo.style) > im.width)){   // premier essai plus rapide que prévu : on affine tout de suite
-        finesse(photo.style);
-        const avant = photo.prete && photo.prete.c, t = performance.now();
-        im = CartePerso.illustration(photo, teintes(), L, hauteur, false, Q);
-        if (im !== avant) cout[photo.style] = (performance.now() - t) / LC / LC;
-      }
-      LC = im.width; Q = LC / L; ca.width = LC; ca.height = im.height; ca.getContext('2d').drawImage(im, 0, 0);
-    }
     function vignettes(){
       clearTimeout(attente); const n = ++serie;
       attente = setTimeout(() => {
@@ -2475,27 +2513,22 @@ const CartePerso = (() => {
       const i = E.illus, k = Math.max(LC / photo.photo.width, hCadre() / photo.photo.height) * i.zoom, dx = LC / 2 / (photo.photo.width * k), dy = hCadre() / 2 / (photo.photo.height * k);
       i.x = Math.min(1 - dx, Math.max(dx, i.x)); i.y = Math.min(1 - dy, Math.max(dy, i.y)); return k;
     }
-    let vue = 0;
-    const cadreBientot = () => { if (!vue) vue = requestAnimationFrame(() => { vue = 0; cadre(); }); };
     const fini = () => { bouge = false; restyle(); vignettes(); };
-    ca.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); ca.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = true; });
-    ca.addEventListener('pointermove', e => {
-      if (!doigts.has(e.pointerId)) return;
+    function saisit(e){ dit(''); if (!doigts.size) cale(); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = true; }
+    function glisse(e){
       const av = [...doigts.values()], m0 = av.reduce((s, p) => [s[0] + p[0] / av.length, s[1] + p[1] / av.length], [0, 0]), d0 = av.length > 1 ? Math.hypot(av[0][0] - av[1][0], av[0][1] - av[1][1]) : 0;
       doigts.set(e.pointerId, [e.clientX, e.clientY]);
       const ap = [...doigts.values()], m1 = ap.reduce((s, p) => [s[0] + p[0] / ap.length, s[1] + p[1] / ap.length], [0, 0]);
       if (d0) { E.illus.zoom = Math.min(4, Math.max(1, E.illus.zoom * Math.hypot(ap[0][0] - ap[1][0], ap[0][1] - ap[1][1]) / d0)); $('cZoom').value = E.illus.zoom; }
-      const ech = LC / ca.getBoundingClientRect().width, k = borne();
+      const ech = LC / pl.getBoundingClientRect().width, k = borne();
       E.illus.x -= (m1[0] - m0[0]) * ech / (photo.photo.width * k); E.illus.y -= (m1[1] - m0[1]) * ech / (photo.photo.height * k); borne();
-      cadreBientot();
-    });
-    const lache = e => { if (doigts.delete(e.pointerId) && !doigts.size) fini(); };
-    ca.addEventListener('pointerup', lache); ca.addEventListener('pointercancel', lache);
-    $('cZoom').addEventListener('input', e => { bouge = true; E.illus.zoom = +e.target.value; borne(); cadreBientot(); });
+      planche();
+    }
+    $('cZoom').addEventListener('input', e => { cale(); bouge = true; E.illus.zoom = +e.target.value; borne(); planche(); });
     $('cZoom').addEventListener('change', fini);
     for (const id of ['cChoisir', 'cChanger']) $(id).addEventListener('click', () => { attendPhoto('En attente de ta photo…'); $('cFichier').click(); });
     $('cFichier').addEventListener('cancel', () => attendPhoto(''));
-    ca.addEventListener('pointerdown', () => dit(''));
+    $('cRetire').addEventListener('click', () => { cale(); oublie(); E.illus.photo = null; onglet('photo'); planche(); maj(); });
     async function ouvrePhoto(source){
       const url = URL.createObjectURL(source);
       try {
@@ -2509,10 +2542,10 @@ const CartePerso = (() => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return attendPhoto('');
       $('cAlerte').textContent = ''; attendPhoto('Ouverture de la photo…'); await respire();
       try {
-        const c = await ouvrePhoto(f), e = E; oublie(); const ph = photo = { photo: c };
+        const c = await ouvrePhoto(f), e = E; cale(); oublie(); const ph = photo = { photo: c };
         Object.assign(e.illus, { x: .5, y: .5, zoom: 1 });
         [...$('cStyles').children].forEach(b => b.classList.add('vide'));
-        bouge = true; onglet('photo');   // la photo s'affiche tout de suite, son style arrive juste après
+        bouge = true; onglet('photo'); compose();   // la photo s'affiche tout de suite, son style arrive juste après
         requestAnimationFrame(() => setTimeout(() => {
           if (ph !== photo) return;
           compression = blob(c, 'image/jpeg', .88).then(b => { if (ph === photo) e.illus.photo = b; }).catch(() => {});
@@ -2527,10 +2560,11 @@ const CartePerso = (() => {
       E.illus.mode = mode; $('cDessin').hidden = mode !== 'dessin'; $('cPhoto').hidden = mode !== 'photo';
       $('cTabDessin').setAttribute('aria-selected', mode === 'dessin'); $('cTabPhoto').setAttribute('aria-selected', mode === 'photo');
       $('cReglages').hidden = !photo; $('cChoisir').hidden = !!photo;
-      if (mode === 'photo' && photo){ $('cZoom').value = E.illus.zoom; borne(); if (bouge) cadre(); else restyle(); vignettes(); }
+      $('cZoom').value = E.illus.zoom; pl.classList.toggle('cadre', mode === 'photo' && !!photo);
+      pl.setAttribute('aria-label', mode === 'dessin' ? 'Zone de dessin' : photo ? 'Cadrage : glisse la photo pour la déplacer' : 'Illustration');
     }
-    $('cTabDessin').addEventListener('click', () => { onglet('dessin'); maj(); });
-    $('cTabPhoto').addEventListener('click', () => { onglet('photo'); maj(); });
+    $('cTabDessin').addEventListener('click', () => onglet('dessin'));
+    $('cTabPhoto').addEventListener('click', () => onglet('photo'));
 
     // ----- ouverture, enregistrement -----
     async function ouvre(id){
@@ -2540,12 +2574,15 @@ const CartePerso = (() => {
       sansPolice = false;
       const [c] = await Promise.all([perso.lit(id || 'brouillon').catch(() => null), CartePerso.charge().catch(() => { sansPolice = true; })]);
       E = c || vierge(); delete E.image; delete E.masque; delete E.mini;
+      if (!E.illus.h0){ E.illus.h0 = HP; if (E.illus.mode === 'photo') E.illus.traits = []; else E.illus.photo = null; }   // cartes d'avant les calques : un seul des deux servait
       if (E.illus.photo) try { photo = { photo: await ouvrePhoto(E.illus.photo) }; } catch (e) { E.illus.photo = null; }
       $('creerTitle').textContent = id ? 'Modifier ta carte' : 'Crée ta carte';
       $('cNom').value = E.nom; $('cNum').value = E.num; $('cIdee').value = E.idee; $('cFamTxt').value = E.famNom;
       choix($('cTailles'), TAILLES, (b, t) => { b.className = 'outil'; b.setAttribute('aria-label', { 6: 'Fin', 13: 'Moyen', 28: 'Épais' }[t]); const i = document.createElement('i'); i.style.width = i.style.height = 4 + t * .5 + 'px'; b.append(i); }, () => taille, t => { taille = t; });
       choix($('cStyles'), STYLES, (b, [, n]) => { b.append(document.createElement('canvas'), n); }, () => STYLES.find(s => s[0] === E.illus.style), s => { E.illus.style = s[0]; restyle(); });
-      montreFamilles(); familles(); args(); ajuste($('cIdee')); onglet(E.illus.mode); if (E.illus.mode !== 'photo' || !photo) apercu(false);   // sinon, l'aperçu suit le style de la photo
+      montreFamilles(); familles(); args(); ajuste($('cIdee')); bouge = false; onglet(E.illus.mode);
+      hauteur = CartePerso.rendre({ ...donnees(true), illus: null }, { image: $('cApercu') }).hauteur;   // le texte donne la forme du cadre, avant de calculer le style de la photo
+      if (photo){ restyle(); vignettes(); } else { compose(); apercu(false); }
       feuille.classList.remove('prepare');
     }
     $('cForm').addEventListener('submit', async e => {
