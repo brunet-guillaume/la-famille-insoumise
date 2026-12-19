@@ -1385,7 +1385,8 @@ void main(){
         if (!navigator.onLine && n) { say('Hors-ligne', true); return; }
         say(`Mise en cache… ${n} / ${total ?? '?'}`);
       } catch (err) { say('Hors-ligne : ' + (err && err.message || err)); }
-      if (++tries < 400) setTimeout(check, 1000);
+      // sans réponse du serveur, on espace les essais au lieu d'insister chaque seconde
+      if (++tries < 400) setTimeout(check, total == null ? Math.min(1000 * tries, 30000) : 1000);
     };
     check();
   }
