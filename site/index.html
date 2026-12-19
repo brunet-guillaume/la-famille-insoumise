@@ -152,7 +152,7 @@
   /* boutons ronds en haut à gauche (?) et à droite (i) */
   .tbtn {
     position: fixed; z-index: 6; top: calc(max(env(safe-area-inset-top), 20px) + 20px);
-    width: 40px; height: 40px; border-radius: 50%;
+    width: 40px; height: 40px; border-radius: 50%; padding: 0;   /* iOS 18 ajoute sinon une marge qui décentre l'icône */
     display: grid; place-items: center;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #e8efe9;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -687,7 +687,9 @@ void main(){
   vec2 q = abs((vUv - 0.5) * vec2(1.0, uAspect)) - demi + 0.042;
   float bord = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.042;
   float px = 0.5 / uLarg;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0 - smoothstep(-px, px, bord));
+  // couleur prémultipliée par la transparence : avec premultipliedAlpha: false, Safari iOS garde des coins carrés
+  float a = 1.0 - smoothstep(-px, px, bord);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a);
 }
 </script>
 
@@ -763,8 +765,8 @@ void main(){
   const card = document.getElementById('card');
   const shadow = document.getElementById('shadow');
 
-  const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true })
-          || canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true })
+          || canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
   if (!gl) { document.getElementById('hint').textContent = 'WebGL indisponible'; return; }
   const isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
 
@@ -1404,9 +1406,10 @@ void main(){
     const ua = navigator.userAgent, iPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const ios = iPad || /iPhone|iPod/.test(ua);
     if (ios){
-      const autre = /CriOS|FxiOS|EdgiOS/.test(ua);   // Chrome, Firefox, Edge : le bouton Partager est directement visible
+      // Partager est dans le menu ☰ depuis iOS 27 ; avant, et dans Chrome, Firefox ou Edge, il est ailleurs : on ne cite que son nom
+      const sansMenu = iPad || /CriOS|FxiOS|EdgiOS/.test(ua) || +(ua.match(/Version\/(\d+)/) || [])[1] < 27;
       document.getElementById('installGo').hidden = true; barre.classList.add('etapes');
-      document.getElementById('installSub').textContent = (autre || iPad ? '' : '☰ › ') + 'Partager › + Sur l\'écran d\'accueil';
+      document.getElementById('installSub').textContent = (sansMenu ? '' : '☰ › ') + 'Partager › + Sur l\'écran d\'accueil';
       document.getElementById('installTxt').setAttribute('aria-label', 'Installer l\'app : voir les étapes');
       if (!refusee && /Safari\//.test(ua) && !/FBAN|FBAV|Instagram|GSA\//.test(ua)) barre.hidden = false;   // dès le départ : la carte ne bouge pas
     }
