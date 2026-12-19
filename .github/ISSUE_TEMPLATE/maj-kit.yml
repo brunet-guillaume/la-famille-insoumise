@@ -1,0 +1,35 @@
+name: Mise à jour du kit
+description: Signaler que le kit officiel « 7 familles » a changé
+title: "Mise à jour du kit"
+labels: [kit]
+assignees: [brunet-guillaume]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Compare d'abord avec le [kit officiel](https://melenchon2027.fr/7familles), puis dis-nous ce qui a changé.
+        Ce projet est bénévole et **non officiel**. Ton message sera public : n'y mets rien de personnel.
+  - type: dropdown
+    id: quoi
+    attributes:
+      label: Qu'est-ce qui a changé ?
+      multiple: true
+      options:
+        - L'idée reçue ou les arguments d'une carte
+        - L'illustration d'une carte
+        - Des cartes ajoutées ou retirées
+        - Tout le kit (nouveau PDF)
+        - Autre chose
+    validations:
+      required: true
+  - type: input
+    id: carte
+    attributes:
+      label: Carte concernée
+      description: Laisse vide si le changement ne concerne pas une carte en particulier.
+      placeholder: "Le Cousin (Les dégoûtés, carte 1)"
+  - type: textarea
+    id: detail
+    attributes:
+      label: Détails
+      description: Le nouveau texte, par exemple. Tu peux aussi glisser une capture ici.

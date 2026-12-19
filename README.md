@@ -31,6 +31,10 @@ outils/
 docker/        variante auto-hébergée (nginx), facultative
 ```
 
+## Signaler une mise à jour du kit
+
+Le kit officiel a changé ? Dans l'app, le bouton « Signaler une mise à jour du kit » (aide et fenêtre i) prépare un mail, avec le nom de la carte affichée. Avec un compte GitHub, on peut aussi remplir [ce formulaire](https://github.com/brunet-guillaume/la-famille-insoumise/issues/new?template=maj-kit.yml).
+
 ## Mettre à jour le contenu depuis un nouveau PDF du kit
 
 ```sh

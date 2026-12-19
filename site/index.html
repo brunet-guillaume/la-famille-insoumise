@@ -266,9 +266,11 @@
   }
   .sheet.on { transform: none; }
   .sheet header {
-    position: sticky; top: 0; background: #121714; padding: 16px 0 10px;
+    position: sticky; top: 0; z-index: 1; background: #121714; margin: 0 -22px; padding: 16px 22px 10px;
     display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid transparent; transition: border-color .2s;
   }
+  .sheet.defile header { border-color: rgba(255,255,255,.14); }   /* le contenu passe sous le titre */
   .sheet .x {
     flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
     background: rgba(255,255,255,.1); color: inherit; padding: 0;
@@ -288,6 +290,14 @@
   .sheet b { font-weight: 650; }
   .sheet a { color: #9bffb5; }
   .sheet .kit { font-size: 14px; opacity: .7; margin-top: 14px; }
+  /* signalement d'une mise à jour du kit : ouvre un mail, l'adresse à côté se copie d'un tap */
+  .sheet .signal { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; }
+  .sheet .signal a {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05);
+    color: inherit; text-decoration: none; font: 600 14px/1.2 system-ui; cursor: pointer;
+  }
+  .sheet .signal button { padding: 8px 0; border: 0; background: none; color: inherit; font: 13px/1.2 system-ui; opacity: .6; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .sheet, .sheet-bg { transition: none; } }
   body.zoomed .info { opacity: 0; }
   .hand { transition: opacity .2s; }
@@ -357,6 +367,7 @@
   </ol>
   <h3>À propos</h3>
   <p>Adaptation numérique <b>non officielle</b>, réalisée bénévolement, du jeu des 7 familles de la France insoumise. Le kit original, les arguments à jour et de quoi l'imprimer : <a href="https://melenchon2027.fr/7familles">melenchon2027.fr/7familles</a>.</p>
+  <p class="signal"><a data-signal><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5h7.5L8.6 4.4l1.9 2.9H3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signaler une mise à jour du kit</a><button type="button" data-mail aria-label="Copier l'adresse mail"></button></p>
   <p>Illustrations, textes et logos © La France insoumise. Code source libre : <a href="https://github.com/brunet-guillaume/la-famille-insoumise">github.com/brunet-guillaume/la-famille-insoumise</a>.</p>
   <h3>Sans réseau</h3>
   <p>Une fois « ✓ Disponible hors-ligne » affiché, tout le jeu est sur le téléphone : l'app fonctionne même en mode avion.</p>
@@ -369,6 +380,7 @@
   <p class="idea" id="iIdea"></p>
   <ul class="args" id="iArgs"></ul>
   <p class="kit">Arguments à jour sur le <a href="https://melenchon2027.fr/7familles">kit officiel</a>.</p>
+  <p class="signal"><a data-signal="carte"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5h7.5L8.6 4.4l1.9 2.9H3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signaler une mise à jour du kit</a><button type="button" data-mail aria-label="Copier l'adresse mail"></button></p>
   <button class="playbtn" id="playBtn">J'ai joué cette carte</button>
 </section>
 <section class="sheet" id="colSheet" role="dialog" aria-modal="true" aria-labelledby="colTitle">
@@ -1232,6 +1244,26 @@ void main(){
   }
   renderCol();
 
+  // « Signaler une mise à jour du kit » : mail déjà préparé, avec la carte affichée quand on vient de la fenêtre i
+  const MAIL = ['7familles', 'umebrunet.fr'].join('@');   // assemblée ici pour que les robots à spam ne la trouvent pas dans la page
+  function majSignal(){
+    const c = CARDS[cur], carte = `${c.n} (${c.f}, carte ${TEXTS[cur].num})`;
+    document.querySelectorAll('[data-signal]').forEach(a => {
+      const surCarte = a.dataset.signal === 'carte';
+      const objet = 'Mise à jour du kit' + (surCarte ? ' : ' + carte : '');
+      const corps = `Carte : ${surCarte ? carte : ''}\r\n\r\nCe qui a changé : `;
+      a.href = `mailto:${MAIL}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
+    });
+  }
+  document.querySelectorAll('[data-mail]').forEach(b => {
+    b.textContent = MAIL;
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(MAIL); b.textContent = 'Adresse copiée'; }
+      catch (e) { b.textContent = 'Copie impossible'; }
+      setTimeout(() => b.textContent = MAIL, 1500);
+    });
+  });
+
   function fillInfo(){
     const c = CARDS[cur], tx = TEXTS[cur];
     const el = document.getElementById('infoSheet');
@@ -1246,6 +1278,7 @@ void main(){
   }
   function showSheet(id){
     if (id === 'infoSheet') fillInfo();
+    majSignal();
     openSheet = document.getElementById(id);
     openSheet.scrollTop = 0;
     openSheet.classList.add('on'); sheetBg.classList.add('on');
@@ -1291,6 +1324,7 @@ void main(){
   ['helpSheet', 'infoSheet', 'colSheet'].forEach(id => {
     const el = document.getElementById(id);
     ['pointerdown', 'wheel'].forEach(n => el.addEventListener(n, e => e.stopPropagation()));
+    el.addEventListener('scroll', () => el.classList.toggle('defile', el.scrollTop > 2), { passive: true });
   });
 
   // ---------- boucle ----------
