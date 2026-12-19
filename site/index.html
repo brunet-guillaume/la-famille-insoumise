@@ -207,11 +207,12 @@
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transform-origin: calc(100% - 20px) 100%; opacity: 0; scale: .86; translate: 0 8px; transition: opacity .16s, scale .22s cubic-bezier(.3,.7,.3,1), translate .22s cubic-bezier(.3,.7,.3,1);
   }
   .menu.on div { opacity: 1; scale: 1; translate: 0 0; }
-  #partageMenu { z-index: 25; } #partageMenu div { transform-origin: 60px 100%; background: #2a1638; }   /* au-dessus de la fenêtre i */
+  #partageMenu, #gifMenu { z-index: 25; } :is(#partageMenu, #gifMenu) div { transform-origin: 60px 100%; background: #2a1638; }   /* au-dessus de la fenêtre i */
   .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-radius: 14px; background: none; color: var(--texte); font: 600 16px/1.2 system-ui; text-align: left; cursor: pointer; }
   .menu button:active { background: rgba(255,255,255,.1); } @media (hover: hover) { .menu button:hover { background: rgba(255,255,255,.07); } }
   .menu button:focus-visible { outline: 2px solid var(--lien); outline-offset: -2px; }
   .menu svg { flex: none; opacity: .8; }
+  #gifMenu button { justify-content: space-between; } #gifMenu small { font: 500 13px/1.2 system-ui; opacity: .65; }
   @media (prefers-reduced-motion: reduce) { .menu, .menu div, #plusBtn svg { transition: none; } }
   body.zoomed .tbtn { opacity: 0; pointer-events: none; }
   .info { z-index: 5; }
@@ -634,6 +635,11 @@
   <button role="menuitem" id="menuImage"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><circle cx="7" cy="8" r="1.4"/><path d="M3 14.5l4-3.6 2.6 2.2 3.4-3.6 4.2 4"/></svg><span></span></button>
   <button role="menuitem" id="menuGif"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><path d="M8.3 7.4v5.2l4.2-2.6z"/></svg><span></span></button>
   <button role="menuitem" id="menuLien"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.4 11.6a3.4 3.4 0 0 0 4.8 0l2.9-2.9a3.4 3.4 0 0 0-4.8-4.8l-1 1M11.6 8.4a3.4 3.4 0 0 0-4.8 0l-2.9 2.9a3.4 3.4 0 0 0 4.8 4.8l1-1"/></svg><span></span></button>
+</div></div>
+<div class="menu" id="gifMenu"><div role="menu" aria-label="Qualité du GIF">
+  <button role="menuitem" data-q="leger">Léger<small>environ 3 Mo</small></button>
+  <button role="menuitem" data-q="fluide">Fluide<small>environ 8 Mo</small></button>
+  <button role="menuitem" data-q="hd">Haute qualité<small>environ 16 Mo</small></button>
 </div></div>
 <div class="sheet-bg" id="sheetBg"></div>
 <section class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -1683,10 +1689,10 @@ const Lien = (() => {
 // ---------- la carte mise en scène, pour l'envoyer en image ou en GIF ----------
 // Même shader que la grande carte, dans un second canvas caché, sur le fond de l'app.
 const Vitrine = (() => {
-  const TRAME = 14, MARGE = 130;   // force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
+  const TRAME = 12, MARGE = 160;   // force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
   // vue : { front, mask (images), S (réglages du shader), or (1 doré, 0 arc-en-ciel) }, l × h en pixels, part de la hauteur prise par la carte
-  function scene({ front, mask, S, or }, l, h, part) {
-    const toile = document.createElement('canvas'), fin = document.createElement('canvas'); toile.width = fin.width = l; toile.height = fin.height = h;
+  function scene({ front, mask, S, or }, l, h, part, fois = 2) {   // fois : rendu plus grand puis réduit, pour lisser texte et reflets
+    const toile = document.createElement('canvas'), fin = document.createElement('canvas'); fin.width = l; fin.height = h; toile.width = l * fois; toile.height = h * fois;
     const o = { antialias: false, preserveDrawingBuffer: true }, gl2 = toile.getContext('webgl2', o), gl = gl2 || toile.getContext('webgl', o), x = fin.getContext('2d', { willReadFrequently: true });
     const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; }, prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 aPos; attribute vec2 aUv; varying vec2 vUv; void main(){ vUv = aUv; gl_Position = aPos; }'));
@@ -1701,9 +1707,9 @@ const Vitrine = (() => {
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     for (const [n, t, d] of [['aPos', 4, 0], ['aUv', 2, 16]]) { const a = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, t, gl.FLOAT, false, 24, d); }
-    gl.uniform1i(u('uTex'), 0); gl.uniform1i(u('uMask'), 1); gl.uniform2f(u('uTexel'), 1 / front.width, 1 / front.height); gl.uniform1f(u('uAspect'), front.height / front.width); gl.uniform1f(u('uLarg'), L);
+    gl.uniform1i(u('uTex'), 0); gl.uniform1i(u('uMask'), 1); gl.uniform2f(u('uTexel'), 1 / front.width, 1 / front.height); gl.uniform1f(u('uAspect'), front.height / front.width); gl.uniform1f(u('uLarg'), L * fois);
     gl.uniform4f(u('uBr'), S.dens, S.stri, S.sharp, S.speed); gl.uniform1f(u('uDust'), S.dust); gl.uniform1f(u('uBrAng'), S.ang * Math.PI / 180); gl.uniform4f(u('uOn'), 1, 1, 1, 1); gl.uniform1f(u('uGlare'), 1);
-    gl.uniform1f(u('uMode'), 3); gl.uniform1f(u('uRare'), or); gl.uniform1f(u('uRareB'), or); gl.uniform1f(u('uBack'), 0); gl.viewport(0, 0, l, h);
+    gl.uniform1f(u('uMode'), 3); gl.uniform1f(u('uRare'), or); gl.uniform1f(u('uRareB'), or); gl.uniform1f(u('uBack'), 0); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); x.imageSmoothingQuality = 'high';
 
     // fond de l'app et ombre de la carte, dessinés une fois pour toutes
     const halo = (cy, rx, ry, c) => { x.save(); x.translate(l / 2, cy * h); x.scale(rx * l, ry * h); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); c.forEach(([p, q]) => g.addColorStop(p, q)); x.fillStyle = g; x.fillRect(-9, -9, 18, 18); x.restore(); };
@@ -1726,7 +1732,7 @@ const Vitrine = (() => {
         }
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(u('uPtr'), .5 - px * .75 * S.light, .5 - py * .75 * S.light); gl.uniform2f(u('uTilt'), px * S.light, py * S.light); gl.uniform1f(u('uTime'), temps); gl.uniform1f(u('uEclat'), eclat);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); x.drawImage(fond, 0, 0); x.drawImage(toile, 0, 0); return fin;
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); x.drawImage(fond, 0, 0); x.drawImage(toile, 0, 0, l, h); return fin;
       },
       ferme() { gl.getExtension('WEBGL_lose_context')?.loseContext(); toile.width = fond.width = fin.width = 0; }
     };
@@ -3039,23 +3045,34 @@ const Vitrine = (() => {
     let pret = { cle: '', url: '' };
     function prepareLien(c){
       const cle = c.id + c.maj; if (pret.cle === cle) return;
-      const p = pret = { cle, url: '' }; offre = null; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
+      const p = pret = { cle, url: '', c, prets: {}, faits: {} }; offre = null; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
       p.attente = lien(c.id).then(({ url, photo }) => { p.url = url; if (p === pret){ $('partagePhoto').hidden = !photo; $('partageLong').hidden = url.length < 1000; } }).catch(() => {});
     }
-    // la carte penchée, avec ses reflets : une image, puis une boucle animée
-    async function enScene(p, c, or){
-      const d = await imagesDe(c), vue = { front: d[0], mask: d[1], S, or }, nom = c.n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perso';
-      if (p.or !== or) return;   // jouée entre-temps : un autre passage s'en occupe
-      let v = Vitrine.scene(vue, 1440, 1800, .86), f;
-      try { f = new File([await blob(v.pose(-.55, .35, 2, -1, 16), 'image/jpeg', .92)], `carte-${nom}.jpg`, { type: 'image/jpeg' }); } finally { v.ferme(); }
-      if (p.or !== or) return; p.image = f; p.vue?.();
-      const l = 480, h = 600, nb = 40; v = Vitrine.scene(vue, l, h, .9);
-      try {
-        // un tour complet de l'inclinaison et du scintillement : la boucle se referme sans saut
-        const image = i => { const q = i / nb * 2 * Math.PI; v.pose(Math.sin(q) * .6, Math.cos(q) * .35, q / .7, -1, 16); return v.x.getImageData(0, 0, l, h); };
-        const g = await Vitrine.gif({ l, h, nb, delai: 7, image, avance: n => { p.avance = n; p.suit?.(n); }, encore: () => p.or === or && pret === p });
-        if (g) p.gif = new File([g], `carte-${nom}.gif`, { type: 'image/gif' });
-      } finally { v.ferme(); }
+    // la carte penchée, avec ses reflets : une image, ou une boucle animée
+    const GIFS = { leger: { l: 360, h: 450, nb: 56, delai: 5 }, fluide: { l: 480, h: 600, nb: 94, delai: 3 }, hd: { l: 720, h: 900, nb: 94, delai: 3 } };   // delai en centièmes de seconde
+    const vue = async p => { const d = await imagesDe(p.c); return { front: d[0], mask: d[1], S, or: p.or }; };
+    const fichier = (p, b, ext) => new File([b], `carte-${p.c.n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perso'}.${ext}`, { type: b.type });
+    // p.prets garde les fichiers finis et p.faits les calculs en cours ; un seul GIF à la fois : en choisir un autre arrête le précédent
+    function prepareImage(p){
+      const prets = p.prets;
+      return p.faits.image ||= (async () => {
+        const v = Vitrine.scene(await vue(p), 1440, 1800, .86, 1.5);
+        try { prets.image = fichier(p, await blob(v.pose(-.55, .35, 2, -1, 16), 'image/jpeg', .92), 'jpg'); } finally { v.ferme(); }
+      })().catch(() => {});
+    }
+    function prepareGif(p, q){
+      const prets = p.prets, { l, h, nb, delai } = GIFS[q];
+      if (prets[q] || p.gif === q) return p.faits[q];
+      p.gif = q; p.avance = 0; const tour = p.tour = {};
+      return p.faits[q] = (async () => {
+        const d = await vue(p); if (p.tour !== tour) return; const v = Vitrine.scene(d, l, h, .9);
+        try {
+          // un tour complet de l'inclinaison et du scintillement : la boucle se referme sans saut
+          const image = i => { const a = i / nb * 2 * Math.PI; v.pose(Math.sin(a) * .6, Math.cos(a) * .35, a / .7, -1, 16); return v.x.getImageData(0, 0, l, h); };
+          const g = await Vitrine.gif({ l, h, nb, delai, image, avance: n => { p.avance = n; p.suit?.(n); }, encore: () => p.tour === tour && pret === p });
+          if (g) prets[q] = fichier(p, g, 'gif');
+        } finally { v.ferme(); }
+      })().catch(() => {}).then(() => { if (p.tour === tour) p.gif = ''; });
     }
     let dire = 0;
     const signale = s => { bouton('partageBtn', s); clearTimeout(dire); dire = setTimeout(() => bouton('partageBtn', 'Partager'), 2200); };
@@ -3065,7 +3082,7 @@ const Vitrine = (() => {
     }
     const auDoigt = () => navigator.share && matchMedia('(pointer: coarse)').matches;
     $('menuLien').addEventListener('click', async () => {
-      const p = pret; if (!p.url){ bouton('partageBtn', 'Un instant…', true); await p.attente; bouton('partageBtn', 'Partager'); }
+      const p = pret; p.suit = null; if (!p.url){ bouton('partageBtn', 'Un instant…', true); await p.attente; bouton('partageBtn', 'Partager'); }
       if (!p.url) return signale('Impossible ici');
       if (!auDoigt()) return copie(p.url);
       try { await navigator.share({ url: p.url }); } catch (e) { if (e.name !== 'AbortError') copie(p.url); }
@@ -3078,16 +3095,18 @@ const Vitrine = (() => {
       }
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); signale('Téléchargé');
     }
-    for (const [id, cle, quoi] of [['menuImage', 'image', "l'image"], ['menuGif', 'gif', 'le GIF']]) $(id).addEventListener('click', async () => {
-      const p = pret;
-      if (!p[cle]){
-        clearTimeout(dire); const dis = n => { if (p === pret) bouton('partageBtn', cle === 'gif' && n ? `GIF ${Math.round(n * 100)} %` : 'Un instant…', true); };
-        dis(p.avance); if (cle === 'gif') p.suit = dis;
-        await (cle === 'gif' ? p.scene : Promise.race([p.scene, new Promise(ok => { p.vue = ok; })])); p.suit = null;
-        if (p !== pret) return; bouton('partageBtn', 'Partager');
-      }
-      if (p[cle]) envoie(p[cle], quoi); else signale('Impossible ici');
+    $('menuImage').addEventListener('click', async () => {
+      const p = pret; p.suit = null; if (!p.prets.image){ clearTimeout(dire); bouton('partageBtn', 'Un instant…', true); await prepareImage(p); if (p !== pret) return; bouton('partageBtn', 'Partager'); }
+      if (p.prets.image) envoie(p.prets.image, "l'image"); else signale('Impossible ici');
     });
+    $('gifMenu').querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      const p = pret, q = b.dataset.q;
+      if (!p.prets[q]){
+        const fin = prepareGif(p, q), dis = p.suit = n => bouton('partageBtn', n ? `GIF ${Math.round(n * 100)} %` : 'Un instant…', true);
+        clearTimeout(dire); dis(p.avance); await fin; if (p !== pret || p.suit !== dis) return; p.suit = null; bouton('partageBtn', 'Partager');
+      }
+      if (p.prets[q]) envoie(p.prets[q], 'le GIF'); else signale('Impossible ici');
+    }));
 
     // ----- carte reçue : montrée avant d'être gardée -----
     let recue = null;
@@ -3167,15 +3186,18 @@ const Vitrine = (() => {
       m.addEventListener('click', () => deplie(false));   // à côté, ou sur un choix
       window.addEventListener('resize', () => deplie(false));
       window.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')){ e.stopImmediatePropagation(); deplie(false); bt.focus({ preventScroll: true }); } }, true);   // le menu d'abord, la fenêtre ensuite
+      return deplie;
     }
     menu($('plusBtn'), $('plusMenu'), 'right');
     $('menuCree').addEventListener('click', () => ouvre()); $('menuColle').addEventListener('click', coller);
+    const qualites = menu($('partageBtn'), $('gifMenu'), 'left', () => false);   // ouvert par le premier menu, jamais par le bouton
+    $('menuGif').addEventListener('click', () => { const p = pret; setTimeout(qualites, 0, true); setTimeout(() => { if (!p.gif) prepareGif(p, 'fluide'); }, 260); });
     menu($('partageBtn'), $('partageMenu'), 'left', () => {
       if (offre){ const o = offre; offre = null; bouton('partageBtn', 'Partager'); envoie(...o); return false; }
-      const p = pret, c = CARDS[cur], or = holo(cur) ? 0 : 1, doigt = auDoigt();
+      const p = pret, or = holo(cur) ? 0 : 1, doigt = auDoigt();
       [['menuImage', "l'image"], ['menuGif', 'le GIF'], ['menuLien', 'le lien']].forEach(([id, n]) => { $(id).lastElementChild.textContent = (doigt ? 'Envoyer ' : n === 'le lien' ? 'Copier ' : 'Télécharger ') + n; });
-      // préparés dès l'ouverture du menu, avant le choix ; à refaire si la carte vient d'être jouée, ses reflets ont changé
-      if (p.or !== or){ p.or = or; p.image = p.gif = null; p.avance = 0; p.scene = new Promise(ok => setTimeout(ok, 260)).then(() => enScene(p, c, or)).catch(() => {}); }
+      if (p.or !== or) Object.assign(p, { or, prets: {}, faits: {}, gif: '', tour: null });   // la carte vient d'être jouée : ses reflets ont changé
+      setTimeout(() => prepareImage(p), 260);   // prête avant le choix : l'iPhone n'ouvre le partage que juste après un toucher
     });
     $('cVue').addEventListener('click', () => { if ($('cVue').classList.toggle('grand')) setTimeout(() => E && apercu(false), 40); });
     // ----- clavier du téléphone : il recouvre la page sans la prévenir, seul visualViewport donne la partie encore visible -----
