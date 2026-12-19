@@ -267,7 +267,7 @@ def main():
     ecrire_donnees(*apres)
     for c, x in zip(*apres):
         if len(x['args']) not in ARGUMENTS:
-            avertissements.append(f"Page {c['p']}, {c['n']} ({c['f']}) : {len(x['args'])} argument(s) au lieu de 3 ou 4")
+            avertissements.append(f"Page {c['p']}, {c['n']} ({c['f']}) : {len(x['args'])} argument(s) au lieu de {' ou '.join(map(str, ARGUMENTS))}")
     print('Cache hors-ligne…')
     version_cache()
     for x in avertissements:
