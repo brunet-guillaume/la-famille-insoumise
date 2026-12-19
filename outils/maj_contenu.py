@@ -51,7 +51,7 @@ SEUIL_GRIS, SEUIL_COULEUR = 12, 25
 # Part de la carte couverte par chaque masque, en % : au-delà, le masque est sans doute raté.
 # Les 42 cartes de décembre 2026 vont de 13,6 à 35,4 (illustration), 0,50 à 0,59 (pastille) et 16,5 à 19,4 (fond).
 AIRES = {'illustration': (12, 37), 'pastille': (0.45, 0.65), 'fond': (15.5, 20.5)}
-ARGUMENTS = (3, 4)
+ARGUMENTS = (3,)
 
 # Fichiers qui changent d'une version à l'autre : toujours retéléchargés par le service worker
 MUTABLES = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png',
