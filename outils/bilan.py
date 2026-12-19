@@ -4,7 +4,7 @@ Bilan d'une régénération, à relire avant de publier (appelé par maj_contenu
   avant-apres.jpg  les cartes modifiées, ancienne et nouvelle version côte à côte
   bilan.md         résumé, avertissements et textes modifiés
 """
-import difflib, os
+import difflib, os, re
 import cv2, numpy as np
 
 MAX_AVANT_APRES = 12
@@ -53,18 +53,38 @@ def avant_apres(site, modifiees, dossier, taille=(500, 705)):
         cv2.imwrite(f'{dossier}/avant-apres.jpg', np.vstack(lignes), [cv2.IMWRITE_JPEG_QUALITY, 84])
 
 
-def _lignes(carte, texte):
-    return [f"Nom : {carte['n']}", f"Idée reçue : {texte['idea']}"] + [f'Argument {i} : {a}' for i, a in enumerate(texte['args'], 1)]
+def _md(texte):
+    """Neutralise les caractères que Markdown interpréterait."""
+    return re.sub(r'([\\`*_~<>\[\]#@|])', r'\\\1', texte)
+
+
+def _mots(a, b):
+    """Le nouveau texte, avec les mots retirés barrés et les mots ajoutés en gras (lisible sur un téléphone)."""
+    a, b, out = a.split(), b.split(), []
+    for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == 'equal':
+            out.append(_md(' '.join(a[i:j])))
+        else:
+            out += [f"~~{_md(' '.join(a[i:j]))}~~"] * (j > i) + [f"**{_md(' '.join(b[k:l]))}**"] * (l > k)
+    return ' '.join(out)
 
 
 def textes_modifies(avant, apres):
-    """Liste de (titre de la carte, lignes « diff ») pour les cartes dont le texte a changé."""
-    anciens = {c['p']: _lignes(c, t) for c, t in zip(*avant)}
+    """Liste de (titre de la carte, changements) pour les cartes dont le texte a changé."""
+    anciens = {c['p']: (c, t) for c, t in zip(*avant)}
     out = []
     for c, t in zip(*apres):
-        a, b = anciens.get(c['p'], []), _lignes(c, t)
-        if a != b:
-            d = [l for l in difflib.ndiff(a, b) if l[0] in '+-']
+        c0, t0 = anciens.get(c['p'], ({'n': ''}, {'idea': '', 'args': []}))
+        d = [f'- {nom} : {_mots(x, y)}' for nom, x, y in (('Nom', c0['n'], c['n']), ('Idée reçue', t0['idea'], t['idea'])) if x != y]
+        a, b = t0['args'], t['args']
+        for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op == 'equal':
+                continue
+            n = min(j - i, l - k)
+            d += [f'- Argument {k + m + 1} : {_mots(a[i + m], b[k + m])}' for m in range(n)]
+            d += [f'- Argument retiré : ~~{_md(x)}~~' for x in a[i + n:j]]
+            d += [f'- Argument ajouté : **{_md(x)}**' for x in b[k + n:l]]
+        if d:
             out.append((f"{c['n']} ({c['f']}, page {c['p']})", d))
     return out
 
@@ -82,10 +102,10 @@ def ecrire(dossier, site, pages, modifiees, avant, apres, avertissements):
     else:
         md += ["Aucun avertissement : nombre d'arguments et masques dans les valeurs habituelles.", '']
     if txt:
-        md += ['## Textes modifiés', '']
+        md += ['## Textes modifiés', '', 'Barré : retiré. En gras : ajouté.', '']
         taille = 0
         for i, (titre, d) in enumerate(txt):
-            bloc = [f'**{titre}**', '', '```diff', *d, '```', '']
+            bloc = [f'**{titre}**', '', *d, '']
             taille += sum(map(len, bloc))
             if taille > MAX_TEXTE:
                 md += [f'… et {s(len(txt) - i, "autre carte")} : voir le détail dans les fichiers modifiés.', '']
