@@ -108,7 +108,7 @@ jobs:
 
           {
             cat "$bilan/bilan.md"
-            echo "---"
+            echo; echo "---"; echo
             echo "Fusionner cette pull request met le site à jour. Si quelque chose ne va pas, ferme-la : rien ne sera publié."
             echo
             echo "PDF : $ADRESSE (SHA-256 \`$(sha256sum "$RUNNER_TEMP/kit.pdf" | cut -c1-16)…\`)"
