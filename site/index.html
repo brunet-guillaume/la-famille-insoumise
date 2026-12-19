@@ -80,6 +80,19 @@
   .info b { display: block; font-size: 17px; font-weight: 650; }
   .info span { font-size: 13px; opacity: .65; }
   .info small { display: block; font-size: 11px; opacity: .4; margin-top: 4px; }
+  /* lumière derrière la carte quand on la marque comme jouée : des ombres colorées, sans filtre, donc légères à animer */
+  .lueur {
+    position: absolute; inset: 3%; border-radius: 4.2% / 3%; opacity: 0;   /* plus petite que la carte : son bord ne doit jamais dépasser */
+    pointer-events: none; will-change: opacity, transform;
+    --clair: color-mix(in srgb, var(--fc, #fff) 72%, #fff);   /* éclaircie, sinon le violet se perd sur le fond */
+    background: var(--clair);
+    box-shadow: 0 0 24px 4px rgba(255,255,255,.6), 0 0 70px 18px var(--clair), 0 0 160px 50px color-mix(in srgb, var(--clair) 55%, transparent);
+  }
+  .lueur.arc {   /* famille complète : les couleurs de l'holo */
+    background: #fff;
+    box-shadow: 0 0 24px 4px rgba(255,255,255,.7), -26px -34px 80px 10px #ff6ad5, 30px -26px 80px 10px #fbe267, 34px 30px 80px 10px #5fd8ff, -30px 34px 80px 10px #8a5bff,
+      0 0 170px 50px rgba(199,116,232,.5);
+  }
   .shadow {
     position: absolute; inset: 6% 4% -2% 4%;
     border-radius: 6%;
@@ -114,21 +127,28 @@
     width: var(--tw); height: var(--th);
     border-radius: 7% / 5%;
     background: #0c0414 center / 100% 100% no-repeat;   /* Safari 26 reprend cette couleur pour sa barre du bas */
-    box-shadow: 0 0 16px rgba(var(--ombre),.06), 0 0 0 .5px rgba(var(--ombre),.18);   /* très léger : les ombres des 42 cartes s'additionnent */
+    box-shadow: inset 0 0 0 0 rgba(255,255,255,0), 0 0 0 .5px rgba(var(--ombre),.18), 0 0 16px rgba(var(--ombre),.06);   /* très léger : les ombres des 42 cartes s'additionnent */
     transform-origin: 50% 100%;
     will-change: transform;
     pointer-events: auto;
-    transition: filter .25s;
+    transition: filter .25s, box-shadow .4s;
   }
   /* étiquette au-dessus de la carte survolée */
   .tip {
     position: fixed; left: 0; z-index: 8; pointer-events: none;
     padding: 5px 10px; border-radius: 10px; white-space: nowrap; text-align: center;
     background: rgba(18,6,28,.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,.12);
-    opacity: 0; transition: opacity .15s;
+    border: 1px solid rgba(255,255,255,.12); overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+    /* la position est dans « translate » (JS) ; « transform » ne sert qu'à l'apparition : l'étiquette sort de la carte et y rentre */
+    opacity: 0; transform: translate(-50%, calc(-100% + 14px)) scale(.8); transform-origin: 50% 100%;
+    transition: opacity .16s ease-in, transform .2s ease-in, width .22s cubic-bezier(.3,.7,.3,1);
   }
-  .tip.on { opacity: 1; }
+  .tip.on {
+    opacity: 1; transform: translate(-50%, -100%);
+    transition: opacity .16s ease-out, transform .38s cubic-bezier(.3,1.5,.5,1), width .22s cubic-bezier(.3,.7,.3,1);
+  }
+  @media (prefers-reduced-motion: reduce) { .tip, .tip.on { transition: none; } }
   .tip b { display: block; font-size: 14px; font-weight: 650; }
   .tip span { font-size: 11px; opacity: .65; }
 
@@ -191,9 +211,11 @@
   .prog i b.on { background: var(--c); box-shadow: 0 0 6px var(--c); }
   body.zoomed .prog { pointer-events: none; }
   /* cartes jouées et familles complètes dans la main */
-  .hand i.played::after {
+  @property --vue { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+  .hand i:is(.played, .part)::after {
     content: ""; position: absolute; top: 5%; right: 7%; width: 26%; aspect-ratio: 1; border-radius: 50%;
-    background: #1fbf5a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat;
+    background: linear-gradient(90deg, transparent var(--vue), #1fbf5a var(--vue)) center / 72% 72% no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat #1fbf5a;
     box-shadow: 0 1px 4px rgba(0,0,0,.5);
   }
   /* carte jouée : bordure aux deux couleurs de la charte, le rouge dans le coin qu'on voit dans la main (en haut à gauche).
@@ -205,7 +227,7 @@
     --lisere: inset 0 0 0 .75px rgba(255,255,255,.95), 0 0 0 var(--lis) rgba(255,255,255,.95);
   }
   .hand i.played { box-shadow: var(--lisere), 0 0 16px rgba(var(--ombre),.06); }
-  .hand i.played::before, .hand i.rare::before {
+  .hand i:is(.played, .rare, .part)::before {
     content: ""; position: absolute; inset: calc(-1 * (var(--lis) + var(--bord))); padding: var(--bord);
     /* arrondi = celui de la carte + le débord, pour rester parallèle */
     border-radius: calc(var(--tw) * 0.07 + var(--lis) + var(--bord)) / calc(var(--th) * 0.05 + var(--lis) + var(--bord));
@@ -219,28 +241,65 @@
     animation-delay: var(--d, 0s);   /* chaque carte démarre à un moment différent */
   }
   @keyframes rareSpin { to { --ang: 675deg; } }   /* un tour complet depuis 315deg */
+  /* une carte vient d'être marquée (.vient) ou démarquée (.part) : la bordure se trace ou s'efface, la pastille saute, la coche s'écrit.
+     --r décale les cartes quand on coche toute une famille */
+  @property --tour { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+  .hand i:is(.vient, .part)::before {
+    --trace: conic-gradient(from 315deg, #000 var(--tour), transparent var(--tour));
+    -webkit-mask: var(--trace), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
+  }
+  .hand i.vient { animation: saut .5s var(--r, 0s) cubic-bezier(.3,.7,.3,1); }
+  .hand i.vient::before { animation: trace .6s var(--r, 0s) cubic-bezier(.5,.1,.2,1) both; }
+  .hand i.rare.vient::before { animation: trace .6s var(--r, 0s) cubic-bezier(.5,.1,.2,1) both, rareSpin 3s steps(36) var(--d, 0s) infinite; }
+  .hand i.vient::after { animation: pastille .45s calc(var(--r, 0s) + .2s) cubic-bezier(.3,1.6,.5,1) both, ecrit .25s calc(var(--r, 0s) + .42s) ease-out both; }
+  .hand i.part::before { animation: trace .35s var(--r, 0s) ease-in reverse both; }
+  .hand i.part::after { animation: pastille .22s var(--r, 0s) ease-in reverse both; }
+  @keyframes trace { from { --tour: 0deg; } to { --tour: 360deg; } }
+  @keyframes ecrit { from { --vue: 0%; } to { --vue: 100%; } }
+  @keyframes pastille { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
+  @keyframes saut { 35% { translate: 0 -7px; } }
   /* lueur fixe au violet de la charte (une ombre simple coûte bien moins qu'un filtre animé) */
   .hand i.rare { box-shadow: var(--lisere), 0 0 14px rgba(76,2,151,.48); }
-  @media (prefers-reduced-motion: reduce) { .hand i.rare::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .hand i, .hand i::before, .hand i::after { animation: none !important; transition: none; } .hand i.part::before, .hand i.part::after { display: none; } }
   /* bouton « j'ai joué cette carte » */
   .playbtn {
-    width: 100%; margin: 18px 0 4px; padding: 14px; border-radius: 14px; cursor: pointer;
-    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: inherit;
+    width: 100%; margin: 18px 0 4px; padding: 14px; border-radius: 999px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: inherit;
     font: 650 16px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
-  .playbtn.on { border: 1.5px solid var(--fc); }
   /* bouton « Jouée » directement sous la grande carte */
   .playq {
     position: fixed; left: 50%; z-index: 4; transform: translateX(-50%); white-space: nowrap;
     display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; cursor: pointer;
-    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: var(--texte);
+    background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.16); color: var(--texte);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    font: 650 14px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; transition: background .2s, opacity .25s;
+    font: 650 14px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
-  .playq svg { opacity: .5; }
-  /* jouée : simple bordure (et coche) à la couleur de la famille */
-  .playq.on { border: 1.5px solid var(--fc); }
-  .playq.on svg { opacity: 1; color: var(--fc); }
+  /* passage « J'ai joué cette carte » ↔ « Carte jouée » : la coche se dessine, les textes se croisent, la largeur (posée en JS) et la bordure glissent */
+  .playq, .playbtn { transition: border-color .35s, opacity .25s, scale .18s; }
+  .playq:active, .playbtn:active { scale: .96; }
+  .playq.on, .playbtn.on { border-color: var(--fc); }
+  .coche { flex: none; overflow: visible; }
+  .coche path { opacity: .5; transition: opacity .3s; }
+  .coche .trait { opacity: 1; stroke: var(--fc); stroke-dasharray: 1 2; stroke-dashoffset: 1.2; transition: stroke-dashoffset .25s ease-in, stroke .35s; }
+  .on > .coche path:first-child { opacity: 0; }
+  .on > .coche .trait { stroke-dashoffset: 0; transition: stroke-dashoffset .4s .08s cubic-bezier(.3,.7,.3,1), stroke .35s; }
+  .txts { display: grid; text-align: left; clip-path: inset(-1em 0);   /* le texte long ne dépasse pas quand le bouton rétrécit */
+    transition: width .4s cubic-bezier(.3,1.25,.4,1); }
+  .txts span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: opacity .22s .1s, transform .4s cubic-bezier(.3,1.25,.4,1); }
+  .txts span + span, .on > .txts span { opacity: 0; transform: translateY(.7em); transition-duration: .1s, .4s; transition-delay: 0s; }   /* l'ancien texte s'efface avant que le nouveau arrive */
+  .on > .txts span { transform: translateY(-.7em); }
+  .on > .txts span + span { opacity: 1; transform: none; transition-duration: .22s, .4s; transition-delay: .1s, 0s; }
+  /* petite onde à la couleur de la famille quand on vient de marquer la carte */
+  .pop { animation: pop .45s cubic-bezier(.3,.7,.3,1); }
+  .pop::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; border: 2px solid var(--fc); pointer-events: none; animation: onde .6s ease-out forwards; }
+  .playbtn { position: relative; --gros: 1.015; }   /* pleine largeur : il grandit à peine, sinon il dépasse de la fenêtre */
+  .playbtn:active { scale: .985; }
+  @keyframes pop { 40% { scale: var(--gros, 1.06); } }
+  @keyframes onde { from { opacity: .9; } to { opacity: 0; inset: -14px; } }
+  @media (prefers-reduced-motion: reduce) { .playq, .playbtn, .coche path, .txts, .txts span { transition: none !important; } .pop, .pop::after { animation: none; opacity: 1; } .pop::after { display: none; } }
   body.zoomed .playq { opacity: 0; pointer-events: none; }
   /* barre « Installer l'app », entre le titre et la carte (layoutCard lui fait de la place) */
   .install {
@@ -271,7 +330,7 @@
   }
   /* quand la barre arrive ou s'en va, la carte et ses boutons glissent au lieu de sauter */
   body.glisse .scene { transition: width .35s, top .35s, margin-left .35s; }
-  body.glisse .nav, body.glisse .playq { transition: top .35s, opacity .25s; }
+  body.glisse .nav, body.glisse .playq { transition: top .35s, opacity .25s, border-color .35s, scale .18s; }
   @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse .playq { transition: none; } }
   /* écran Ma collection */
   .fams { list-style: none; padding: 0; margin: 10px 0 0; }
@@ -284,7 +343,7 @@
   .fams label { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
   .fams input { width: 24px; height: 24px; accent-color: #1fbf5a; }
   .fams li.done .t { font-weight: 650; }
-  .reset { margin-top: 20px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,90,90,.35); background: transparent; color: #ff8d8d; font: 600 15px/1.2 system-ui; cursor: pointer; }
+  .reset { margin-top: 20px; width: 100%; padding: 12px; border-radius: 999px; border: 1px solid rgba(255,90,90,.35); background: transparent; color: #ff8d8d; font: 600 15px/1.2 system-ui; cursor: pointer; }
   .reset.sure { background: #d33; color: #fff; border-color: #d33; }
   /* annonce + confettis */
   .toast {
@@ -320,7 +379,7 @@
   .sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
     max-height: calc(100% - max(env(safe-area-inset-top), 20px) - 24px);
-    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
+    overflow: hidden auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
     background: var(--fenetre); color: var(--texte);
     border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255,255,255,.12);
     padding: 0 22px;
@@ -393,6 +452,7 @@
     .tbtn svg { width: calc(16px * var(--k)); height: auto; }
     .nav { margin-top: calc(-20px * var(--k)); }
     .playq { font-size: calc(14px * var(--k)); padding: calc(9px * var(--k)) calc(16px * var(--k)); }
+    .playq .coche { width: calc(16px * var(--k)); height: auto; }
     .tip b { font-size: calc(14px * var(--k)); } .tip span { font-size: calc(11px * var(--k)); }
     .sheet { max-width: 760px; }
     .sheet p, .sheet li { font-size: 18px; }
@@ -412,6 +472,7 @@
     <div class="layer" id="cardLayer">
       <div class="card-wrap" id="card">
         <div class="shadow" id="shadow"></div>
+        <div class="lueur" id="lueur"></div>
         <div class="edge" id="edge"></div>
         <canvas id="gl"></canvas>
       </div>
@@ -421,7 +482,7 @@
 </div>
 <div class="hand" id="hand"></div>
 <button class="tbtn" id="helpBtn" aria-label="Aide">?</button>
-<button class="playq" id="playQuick"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai joué cette carte</span></button>
+<button class="playq" id="playQuick"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
 <button class="tbtn" id="infoBtn" aria-label="Texte de la carte">i</button>
 <button class="tbtn nav" id="prevBtn" aria-label="Carte précédente"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="tbtn nav" id="nextBtn" aria-label="Carte suivante"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -469,7 +530,7 @@
   <ul class="args" id="iArgs"></ul>
   <p class="kit">Arguments à jour sur le <a href="https://melenchon2027.fr/7familles">kit officiel</a>.</p>
   <p class="signal"><a data-signal="carte"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5h7.5L8.6 4.4l1.9 2.9H3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signaler une mise à jour du kit</a><button type="button" data-mail aria-label="Copier l'adresse mail"></button></p>
-  <button class="playbtn" id="playBtn">J'ai joué cette carte</button>
+  <button class="playbtn" id="playBtn"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
 </section>
 <section class="sheet" id="colSheet" role="dialog" aria-modal="true" aria-labelledby="colTitle">
   <header><h2 id="colTitle">Ma collection</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -533,6 +594,9 @@ uniform float uDust;
 uniform float uBrAng;   // angle des stries (radians)    // quantité de paillettes du fond
 uniform float uBack;     // 1 quand on voit le dos
 uniform float uRare;     // 1 = foil doré (par défaut) ; 0 = holo arc-en-ciel, récompense d'une famille complète
+uniform float uRareB;    // la même chose derrière le reflet, quand il transforme la carte
+uniform float uEclat;    // avancée du reflet qui balaie la carte (0 à 1), négatif : aucun
+float gRare = 1.0;       // valeur au pixel courant
 uniform float uMode;     // motif du fond : 0 étoiles, 1 brossé, 2 cosmos, 3 cosmos + brossé
 
 // ---------- utilitaires ----------
@@ -552,7 +616,7 @@ vec3 spectrum(float t){
   float w = pow(0.5 + 0.5 * cos(6.28318 * t), 1.6);
   vec3 gold = mix(vec3(0.42, 0.22, 0.03), vec3(1.0, 0.72, 0.18), smoothstep(0.0, 0.6, w));
   gold = mix(gold, vec3(1.45, 1.3, 0.95), smoothstep(0.7, 1.0, w));
-  return mix(s, gold * (0.75 + 0.5 * l), uRare * 0.85);
+  return mix(s, gold * (0.75 + 0.5 * l), gRare * 0.85);
 }
 
 float vnoise(vec2 p){
@@ -587,6 +651,15 @@ void main(){
     uv.x = 1.0 - uv.x;                    // vu de dos, le plan est inversé
     uv = 0.5 + (uv - 0.5) * 0.98;         // léger zoom pour rogner les bords du visuel
   }
+  // ---------- reflet de validation : il monte du bouton vers le coin opposé ----------
+  gRare = uRare;
+  float eclat = 0.0, halo = 0.0;
+  if (uEclat >= 0.0) {
+    float de = vUv.x * 0.42 + (1.0 - vUv.y) * 0.58 - mix(-0.22, 1.22, uEclat);
+    eclat = exp(-de * de * 260.0);                         // bande nette
+    halo = exp(-de * de * (de < 0.0 ? 16.0 : 60.0));       // traîne plus longue derrière elle
+    gRare = mix(uRareB, uRare, smoothstep(-0.07, 0.03, de));
+  }
   vec3 base = texture2D(uTex, uv).rgb;
   float lum = dot(base, vec3(0.299, 0.587, 0.114));
   // l'encre noire reste de l'encre : pas de foil dessus
@@ -608,7 +681,7 @@ void main(){
   vec3 rb = spectrum(band);
   float fine = 0.75 + 0.25 * sin(dot(p, vec2(-1.35, 1.0)) * 520.0);       // micro-gravure
   float sweep = 0.55 + 0.45 * sin(band * 9.0 + 1.2);                        // bandes larges
-  float vis = 0.30 + 0.70 * smoothstep(0.03, 0.65, ang);                     // plus visible quand on penche
+  float vis = max(0.30 + 0.70 * smoothstep(0.03, 0.65, ang), halo);                     // plus visible quand on penche
   vec3 holo = rb * fine * sweep * vis;
 
   // ---------- calque 2 : motif du fond (3 variantes) ----------
@@ -681,6 +754,7 @@ void main(){
   vec2 sd = sf - (sr - 0.5) * 0.6;
   float live = step(0.55, hash1(si + 9.1));
   float tw = pow(max(0.0, sin(sr.x * 6.28 + dot(t, sr * 2.0 - 1.0) * 9.0 + uTime * 0.7)), 16.0);
+  tw = max(tw, halo * step(0.5, sr.y) * 1.2);                                // les paillettes s'allument au passage du reflet
   float cross = exp(-abs(sd.x) * 60.0) * exp(-abs(sd.y) * 9.0) + exp(-abs(sd.y) * 60.0) * exp(-abs(sd.x) * 9.0);
   float core = exp(-dot(sd, sd) * 260.0);
   float spark = (cross * 0.55 + core) * tw * live;
@@ -736,6 +810,9 @@ void main(){
   col += glare * uGlare * (0.35 + 0.65 * ang) * vec3(1.0, 0.98, 0.94);
   // ombre douce côté opposé à la lumière
   col *= 1.0 - 0.18 * (1.0 - 0.6 * uBack) * uGlare * smoothstep(0.2, 1.1, length(gp)) * ang;
+
+  // lumière du reflet : forte sur le foil, légère sur le texte pour qu'il reste lisible
+  col += (eclat * 0.75 + halo * 0.16) * mix(vec3(1.0, 0.95, 0.84), rb, 0.35) * (0.30 + 0.70 * clamp(illus + frame + badge, 0.0, 1.0)) * (0.25 + 0.75 * paper);
 
   // arrondi de la carte (4,2 % de la largeur), lissé sur un pixel ; les bords droits restent opaques
   vec2 demi = vec2(0.5, 0.5 * uAspect);
@@ -819,6 +896,7 @@ void main(){
   const canvas = document.getElementById('gl');
   const card = document.getElementById('card');
   const shadow = document.getElementById('shadow');
+  const lueur = document.getElementById('lueur');
 
   const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true })
           || canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
@@ -845,7 +923,7 @@ void main(){
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
   const U = n => gl.getUniformLocation(prog, n);
-  const u = { mask:U('uMask'), tex:U('uTex'), texel:U('uTexel'), ptr:U('uPtr'), tilt:U('uTilt'), time:U('uTime'), aspect:U('uAspect'), on:U('uOn'), glare:U('uGlare'), mode:U('uMode'), br:U('uBr'), dust:U('uDust'), brang:U('uBrAng'), back:U('uBack'), rare:U('uRare'), larg:U('uLarg') };
+  const u = { mask:U('uMask'), tex:U('uTex'), texel:U('uTexel'), ptr:U('uPtr'), tilt:U('uTilt'), time:U('uTime'), aspect:U('uAspect'), on:U('uOn'), glare:U('uGlare'), mode:U('uMode'), br:U('uBr'), dust:U('uDust'), brang:U('uBrAng'), back:U('uBack'), rare:U('uRare'), rareB:U('uRareB'), eclat:U('uEclat'), larg:U('uLarg') };
   const MODES = ['étoiles', 'brossé', 'cosmos', 'cosmos + brossé']; let mode = 3;
   document.getElementById('mode')?.addEventListener('click', e => { mode = (mode + 1) % MODES.length; e.currentTarget.textContent = 'Motif : ' + MODES[mode]; });
 
@@ -909,7 +987,8 @@ void main(){
     // zoomée, la carte gagne en netteté, mais on plafonne pour garder l'animation fluide sur iPhone
     const k = Math.min(dpr, 2000 / r.width);
     const w = Math.round(r.width * k), h = Math.round(r.height * k);
-    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    // à 4 % près : sinon le canvas serait recréé à chaque image dès que la carte penche ou grossit
+    if (Math.abs(canvas.width - w) > w * 0.04 || Math.abs(canvas.height - h) > h * 0.04){ canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, canvas.width, canvas.height);
   }
   window.addEventListener('resize', resize);
@@ -979,22 +1058,32 @@ void main(){
   };
   const tip = document.getElementById('tip');
   let tipIdx = -1;
+  const T = { x: null, y: 0, w: 0, fin: 0 };   // place de l'étiquette
   function preview(){
-    if (H.px == null){ tip.classList.remove('on'); return; }
+    if (H.px == null){ if (tip.classList.contains('on')) T.fin = performance.now(); tip.classList.remove('on'); return; }
     const i = nearest();
     if (i !== tipIdx){
       tipIdx = i;
       tip.querySelector('b').textContent = CARDS[i].n;
       tip.querySelector('span').textContent = `${CARDS[i].f} · ${i + 1}\u00a0/\u00a0${CARDS.length}`;
+      // la largeur glisse vers celle du nouveau texte
+      const avant = tip.offsetWidth; tip.style.width = ''; T.w = tip.offsetWidth + 1;
+      if (tip.classList.contains('on')){ tip.style.width = avant + 'px'; tip.offsetWidth; }
+      tip.style.width = T.w + 'px';
     }
+    // elle apparaît directement au-dessus de sa carte, sauf si elle était encore visible
+    if (!tip.classList.contains('on') && performance.now() - T.fin > 200) T.x = null;
     tip.classList.add('on');
   }
-  // l'étiquette suit la carte levée
-  function placeTip(){
+  // l'étiquette glisse jusqu'au-dessus de la carte levée (à une hauteur moyenne, pour ne pas monter et descendre à chaque carte)
+  function placeTip(dt){
     if (!tip.classList.contains('on') || tipIdx < 0) return;
-    const r = thumbs[tipIdx].getBoundingClientRect();
-    const w = tip.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-    tip.style.transform = `translate(${x}px, ${r.top - tip.offsetHeight - 10}px)`;
+    const b = H.base[tipIdx], m = T.w / 2 + 8;
+    const x = Math.max(m, Math.min(innerWidth - m, b.x + H.tw / 2));
+    const y = handEl.getBoundingClientRect().top + 70 + b.y - H.th * (0.54 + 0.3 * H.up[tipIdx]) - 8;
+    const k = T.x == null ? 1 : Math.min(1, dt * 18);
+    T.x = (T.x ?? x) + (x - (T.x ?? x)) * k; T.y = (k === 1 ? y : T.y + (y - T.y) * k);
+    tip.style.translate = `${T.x.toFixed(1)}px ${T.y.toFixed(1)}px`;
   }
   function label(i, hover){
     document.getElementById('cName').textContent = CARDS[i].n;
@@ -1271,11 +1360,31 @@ void main(){
   const famDone = f => famCount(f) === 6;
   const doneSet = () => new Set(FAMS.map((_, f) => f).filter(famDone));
   function saveCol(){ store.set('lfi-played', [...played]); store.set('lfi-fam', [...famManual]); }
+  let colPrete = false;
+  function animeMini(el, on, retard){
+    el.style.setProperty('--r', retard + 's');
+    el.classList.remove('vient', 'part'); el.offsetWidth; el.classList.add(on ? 'vient' : 'part');
+    clearTimeout(el.__fin); el.__fin = setTimeout(() => el.classList.remove('vient', 'part'), (on ? 950 : 420) + retard * 1000);
+  }
+  const boutonsJoue = [document.getElementById('playQuick'), document.getElementById('playBtn')];
+  // la largeur du texte visible, pour que le bouton s'ajuste en glissant
+  function largeurJoue(){
+    boutonsJoue.forEach(b => { const x = b.querySelector('.txts'); x.style.width = x.children[b.classList.contains('on') ? 1 : 0].offsetWidth + 1 + 'px'; });
+  }
   function renderCol(){
     const done = doneSet();
     document.getElementById('progTxt').textContent = `${done.size} / 7`;
     document.getElementById('progDots').innerHTML = FAMS.map((_, f) => `<b class="${done.has(f) ? 'on' : ''}" style="--c:${famColor(f)}"></b>`).join('');
-    thumbs.forEach((el, i) => { el.classList.toggle('played', played.has(i)); el.classList.toggle('rare', done.has(famOf(i))); });
+    let rang = 0;   // les cartes changées d'un coup s'animent l'une après l'autre
+    thumbs.forEach((el, i) => {
+      const on = played.has(i);
+      if (el.classList.contains('played') !== on){
+        el.classList.toggle('played', on);
+        if (colPrete) animeMini(el, on, Math.min(rang++, 11) * 0.07);
+      }
+      el.classList.toggle('rare', done.has(famOf(i)));
+    });
+    colPrete = true;   // pas d'animation au premier affichage
     const ul = document.getElementById('fams');
     if (ul) ul.innerHTML = FAMS.map((name, f) => {
       const n = famCount(f), d = done.has(f);
@@ -1284,23 +1393,31 @@ void main(){
         <label><input type="checkbox" data-f="${f}" ${d ? 'checked' : ''} aria-label="${name}"></label></li>`;
     }).join('');
     const on = played.has(cur);
-    const pb = document.getElementById('playBtn');
-    if (pb){ pb.classList.toggle('on', on); pb.textContent = on ? '✓ Carte jouée' : "J'ai joué cette carte"; }
-    const pq = document.getElementById('playQuick');
-    if (pq){ pq.style.setProperty('--fc', TEXTS[cur].c); pq.classList.toggle('on', on); pq.querySelector('span').textContent = on ? 'Carte jouée' : "J'ai joué cette carte"; }
+    boutonsJoue.forEach(b => {
+      b.style.setProperty('--fc', TEXTS[cur].c); b.classList.toggle('on', on);
+      b.setAttribute('aria-label', on ? 'Carte jouée' : "J'ai joué cette carte");
+    });
+    largeurJoue();
   }
   // quand une famille (ou les 7) vient d'être complétée : annonce + confettis
   function celebrate(before){
     const after = doneSet();
     const fresh = [...after].filter(f => !before.has(f));
     if (!fresh.length) return;
-    if (after.size === 7) toast('Les 7 familles !', 'Collection complète. Bravo, et bonnes fêtes !', 2600, true);
-    else toast('Famille complète !', `${FAMS[fresh[0]]} : ses cartes passent en version holographique.`, 2000, false);
+    if (after.size === 7) toast('Les 7 familles !', 'Collection complète. Bravo, et bonnes fêtes !', 3600, true);
+    else toast('Famille complète !', `${FAMS[fresh[0]]} : ses cartes passent en version holographique.`, 2800, false);
   }
-  function changeCol(fn){ const before = doneSet(); fn(); saveCol(); renderCol(); celebrate(before); }
-  const togglePlayed = () => changeCol(() => { played.has(cur) ? played.delete(cur) : played.add(cur); });
-  document.getElementById('playBtn').addEventListener('click', togglePlayed);
-  document.getElementById('playQuick').addEventListener('click', togglePlayed);
+  function changeCol(fn, attente = 0){ const before = doneSet(); fn(); saveCol(); renderCol(); attente ? setTimeout(celebrate, attente, before) : celebrate(before); }
+  const togglePlayed = () => {
+    const f = famOf(cur), avant = famDone(f), visible = !document.querySelector('.sheet.on');
+    // l'annonce et les confettis attendent que la carte ait fini de se transformer
+    changeCol(() => { played.has(cur) ? played.delete(cur) : played.add(cur); }, visible ? 2100 : 0);
+    if (visible && played.has(cur)) lancerEclat(!avant && famDone(f));
+  };
+  boutonsJoue.forEach(b => {
+    b.addEventListener('click', () => { togglePlayed(); b.classList.remove('pop'); if (played.has(cur)){ b.offsetWidth; b.classList.add('pop'); } });
+    b.addEventListener('animationend', e => { if (e.animationName === 'onde') b.classList.remove('pop'); });
+  });
   document.getElementById('fams').addEventListener('change', e => {
     const f = +e.target.dataset.f;
     changeCol(() => {
@@ -1326,17 +1443,44 @@ void main(){
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dpr = Math.min(2, devicePixelRatio || 1); cf.width = innerWidth * dpr; cf.height = innerHeight * dpr; cfx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cols = FAMS.map((_, f) => famColor(f)).concat(['#f3c95e', '#ffffff']);
-    for (let k = 0; k < (big ? 220 : 90); k++){
-      parts.push({ x: innerWidth / 2 + (Math.random() - .5) * 60, y: innerHeight * 0.42, vx: (Math.random() - .5) * (big ? 14 : 9), vy: -Math.random() * (big ? 15 : 10) - 3,
-        r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, c: cols[k % cols.length], life: 1 });
+    // deux canons, de chaque côté en bas, qui visent le haut de l'écran ; trois salves quand les 7 familles sont complètes
+    const h = innerHeight, portee = Math.min(innerWidth, 900), hasard = (a, b) => a + Math.random() * (b - a);
+    for (let salve = 0; salve < (big ? 3 : 1); salve++) for (let k = 0; k < (big ? 180 : 220); k++){
+      const cote = k % 2 ? 1 : -1;
+      parts.push({
+        x: innerWidth / 2 + cote * portee * 0.52, y: h * 0.8, attente: salve * 0.7 + hasard(0, 0.18),
+        vx: -cote * portee * hasard(0.15, 1.75), vy: -h * hasard(0.9, 2.5),       // en pixels par seconde
+        chute: h * hasard(0.1, 0.19),                                             // vitesse de chute une fois freiné par l'air
+        balance: hasard(12, 42), rythme: hasard(1.6, 3.4), phase: hasard(0, 6.28),  // va-et-vient d'une feuille qui tombe
+        r: hasard(0, 6.28), vr: hasard(-2.2, 2.2), tour: hasard(0, 6.28), vt: hasard(3, 8),   // vt : retournement sur lui-même
+        l: hasard(6, 11), forme: Math.random() < 0.16 ? 'etoile' : Math.random() < 0.25 ? 'rond' : 'papier',
+        c: cols[Math.floor(Math.random() * cols.length)], age: 0, vie: hasard(4.2, 6.5)
+      });
     }
-    if (!cfOn){ cfOn = true; requestAnimationFrame(confettiStep); }
+    if (!cfOn){ cfOn = true; cfAvant = performance.now(); requestAnimationFrame(confettiStep); }
   }
-  function confettiStep(){
+  const ETOILE = new Path2D('M0-1L.26-.36.95-.31.42.14.59.81 0 .44-.59.81-.42.14-.95-.31-.26-.36Z');   // comme les ★ des cartes
+  let cfAvant = 0;
+  function confettiStep(now){
+    // calculé en temps réel : même vitesse sur un écran à 60 ou à 120 images par seconde
+    const dt = Math.max(0, Math.min(0.05, (now - cfAvant) / 1000)), AIR = 2.5; cfAvant = now;
     cfx.clearRect(0, 0, innerWidth, innerHeight);
-    parts.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .006;
-      cfx.save(); cfx.globalAlpha = Math.max(0, Math.min(1, p.life * 2)); cfx.translate(p.x, p.y); cfx.rotate(p.r); cfx.fillStyle = p.c; cfx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cfx.restore(); });
-    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    for (const p of parts){
+      if ((p.attente -= dt) > 0) continue;
+      p.age += dt;
+      p.vx -= p.vx * AIR * dt; p.vy += (p.chute - p.vy) * AIR * dt;   // l'air freine l'élan, puis la chute reste lente et régulière
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.tour += p.vt * dt;
+      const flotte = Math.min(1, p.age / 1.2), face = Math.cos(p.tour);
+      cfx.save();
+      cfx.globalAlpha = Math.max(0, Math.min(1, (p.vie - p.age) / 0.9)) * (face < 0 ? 0.72 : 1);   // le verso est un peu plus sombre
+      cfx.translate(p.x + Math.sin(p.phase + p.age * p.rythme) * p.balance * flotte, p.y); cfx.rotate(p.r);
+      cfx.scale(1, Math.max(0.12, Math.abs(face))); cfx.fillStyle = p.c;
+      if (p.forme === 'etoile'){ cfx.scale(p.l * 0.75, p.l * 0.75); cfx.fill(ETOILE); }
+      else if (p.forme === 'rond'){ cfx.beginPath(); cfx.arc(0, 0, p.l * 0.42, 0, 6.28); cfx.fill(); }
+      else cfx.fillRect(-p.l / 2, -p.l * 0.32, p.l, p.l * 0.64);
+      cfx.restore();
+    }
+    parts = parts.filter(p => p.age < p.vie && p.y < innerHeight + 40);
     if (parts.length) requestAnimationFrame(confettiStep); else { cfOn = false; cfx.clearRect(0, 0, innerWidth, innerHeight); }
   }
   renderCol();
@@ -1412,6 +1556,7 @@ void main(){
     navs.forEach(b => b.style.top = (haut + bas) / 2 + 'px');
     // centré entre le bas de la carte et le haut de la main (carte jouée levée comprise), jamais collé à la carte
     const pq = document.getElementById('playQuick');
+    largeurJoue();   // la taille du texte dépend de l'écran
     const bh = pq.offsetHeight || 36;
     pq.style.top = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2) + 'px';
   }
@@ -1499,15 +1644,41 @@ void main(){
   // ---------- boucle ----------
   let prev = performance.now();
   let tiltAmt = 1, rareAmt = 1;   // 1 = or (par défaut), 0 = holo arc-en-ciel (famille complète)
+  // reflet qui balaie la carte quand on la marque comme jouée ; si elle complète sa famille, il change le doré en arc-en-ciel
+  let eclat = null;
+  const doux = x => x * x * (3 - 2 * x);
+  function lancerEclat(complete){
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    lueur.style.setProperty('--fc', TEXTS[cur].c); lueur.classList.toggle('arc', complete);
+    eclat = { t: 0, duree: complete ? 2.4 : 1.7, gros: complete ? 0.09 : 0.06 };
+  }
+  let calme = 0; // retour progressif du balancement automatique (0 à 1)
+  let halo = 0;  // lumière derrière la carte, sur la même courbe
+  let ech = 1;   // échelle de la carte : une seule respiration, au plus haut quand la lumière est au milieu
   function frame(now){
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
 
     // animation d'attente si personne ne touche
     let tx = target.x, ty = target.y;
-    if (!dragging && !gyroOn && now - lastInput > 2500){
-      const s = now / 1000;
-      tx = Math.sin(s * 0.9) * 0.22; ty = Math.sin(s * 0.63 + 1.1) * 0.18;   // balancement discret, sinon la perspective décentre la carte
+    const auto = !dragging && !gyroOn && now - lastInput > 2500;
+    calme = auto && !eclat ? Math.min(1, calme + dt / 4) : 0;   // le balancement revient peu à peu, en 4 secondes
+    if (auto){
+      const s = now / 1000, c = doux(calme);
+      tx = Math.sin(s * 0.9) * 0.22 * c; ty = Math.sin(s * 0.63 + 1.1) * 0.18 * c;   // balancement discret, sinon la perspective décentre la carte
     }
+    if (eclat){
+      eclat.t += dt / eclat.duree;
+      if (anim || eclat.t >= 1){ if (!anim) rareAmt = famDone(famOf(cur)) ? 0 : 1; eclat = null; }
+      // la carte se penche d'un côté puis de l'autre pendant le passage
+      else if (!dragging && !gyroOn){
+        const fin = 1 - doux(Math.max(0, (eclat.t - 0.5) / 0.5));   // s'amortit jusqu'à l'arrêt complet
+        tx = -Math.sin(eclat.t * 2 * Math.PI) * 0.5 * fin; ty = Math.sin(eclat.t * Math.PI) * 0.3 * fin;
+      }
+    }
+    // départ et arrivée en douceur, sans palier ; la descente est un peu plus lente que la montée
+    const souffle = eclat ? Math.sin(Math.PI * Math.pow(eclat.t, 0.85)) ** 2 : 0;
+    ech += (1 + souffle * (eclat ? eclat.gros : 0) - ech) * Math.min(1, dt * 20);
+    halo += (souffle - halo) * Math.min(1, dt * 20);
     // ressort amorti
     const k = grab ? 420 : S.spring, c = 2 * Math.sqrt(k) * (grab ? 0.85 : S.damp);
     vel.x += ((tx - pos.x) * k - vel.x * c) * dt;
@@ -1525,14 +1696,19 @@ void main(){
     const tiltGoal = (anim || drag.on || snap || ghostAnim) ? 0.3 : 1;
     tiltAmt += (tiltGoal - tiltAmt) * Math.min(1, dt * 3);
     const tiltK = tiltAmt / Math.max(1, Z.z * Z.z);
-    rareAmt += ((famDone(famOf(cur)) ? 0 : 1) - rareAmt) * Math.min(1, dt * 4);
+    if (!eclat) rareAmt += ((famDone(famOf(cur)) ? 0 : 1) - rareAmt) * Math.min(1, dt * 4);
     const zk = Math.min(1, dt * 16);
     Z.z += (Z.tz - Z.z) * zk; Z.x += (Z.tx - Z.x) * zk; Z.y += (Z.ty - Z.y) * zk;
-    card.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.z}) translate3d(${off.x}px, ${off.y}px, ${off.z}px) rotateZ(${off.rz}deg) scale(${off.s ?? 1}) rotateX(${off.rx || 0}deg) rotateY(${flip + pos.x * S.angle * tiltK}deg) rotateX(${-pos.y * S.angle * 0.8 * tiltK}deg)`;
+    card.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.z}) translate3d(${off.x}px, ${off.y}px, ${off.z}px) rotateZ(${off.rz}deg) scale(${(off.s ?? 1) * ech}) rotateX(${off.rx || 0}deg) rotateY(${flip + pos.x * S.angle * tiltK}deg) rotateX(${-pos.y * S.angle * 0.8 * tiltK}deg)`;
     card.style.visibility = off.hide ? 'hidden' : 'visible';
     drawHand(dt);
-    placeTip();
+    placeTip(dt);
     shadow.style.opacity = anim ? 0.2 : 1;
+    if (halo > 0.004 || lueur.__on){   // rien à écrire le reste du temps
+      lueur.__on = halo > 0.004;
+      lueur.style.opacity = lueur.__on ? (halo * 0.6).toFixed(3) : 0;
+      lueur.style.transform = `translateZ(${isBack ? 3.5 : -(S.thick + 3)}px) scale(${(0.96 + halo * 0.04).toFixed(4)})`;   // collée à la carte, sinon la perspective la décale
+    }
     canvas.style.transform = `translateZ(${isBack ? -(S.thick + 0.5) : 0.5}px)`;
     shadow.style.transform = `translateZ(${isBack ? 40 + S.thick : -40}px) translate(${-pos.x * 18 * sx}px, ${-pos.y * 14 + 14}px)`;
 
@@ -1552,7 +1728,8 @@ void main(){
       gl.uniform4f(u.on, shown.holo, shown.ice, shown.sparkle, shown.emboss);
       gl.uniform1f(u.glare, shown.glare);
       gl.uniform1f(u.mode, mode);
-      gl.uniform1f(u.rare, rareAmt);
+      gl.uniform1f(u.rare, rareAmt); gl.uniform1f(u.rareB, famDone(famOf(cur)) ? 0 : 1);
+      gl.uniform1f(u.eclat, eclat ? doux(eclat.t) : -1);
       gl.uniform1f(u.larg, canvas.width);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
