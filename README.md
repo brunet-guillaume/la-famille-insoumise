@@ -28,6 +28,7 @@ site/          l'app telle qu'elle est publiée (GitHub Pages sert ce dossier)
   thumbs/      miniatures pour la main
 outils/
   maj_contenu.py   régénère cartes, masques, textes et cache depuis le PDF du kit
+  bilan.py         planche, avant/après et textes modifiés, à relire avant de publier
 docker/        variante auto-hébergée (nginx), facultative
 ```
 
@@ -37,15 +38,26 @@ Le kit officiel a changé ? Dans l'app, le bouton « Signaler une mise à jour d
 
 ## Mettre à jour le contenu depuis un nouveau PDF du kit
 
+### À distance, depuis un téléphone
+
+1. Télécharge le PDF sur le site du kit officiel.
+2. Ouvre une issue dans ce dépôt, glisses-y le PDF et ajoute l'étiquette `regen`.
+3. Quelques minutes plus tard, une réponse dans l'issue donne le lien d'une pull request : planche des 42 cartes avec leurs masques, avant/après, textes modifiés et avertissements. Si rien n'a changé, la réponse le dit.
+4. Relis, puis fusionne : le site se met à jour. Pour relancer, remets l'étiquette.
+
+Seul le propriétaire du dépôt peut lancer la régénération. Elle se lance aussi à la main dans **Actions → Régénérer les cartes**, avec l'adresse du PDF. Il faut autoriser une fois GitHub Actions à créer des pull requests (**Settings → Actions → General**).
+
+### Sur un ordinateur
+
 ```sh
 # macOS
 brew install poppler
 pip3 install opencv-python numpy pillow
 
-python3 outils/maj_contenu.py chemin/vers/Kit_7_familles.pdf
+python3 outils/maj_contenu.py chemin/vers/Kit_7_familles.pdf --bilan bilan
 ```
 
-Le script découpe les pages 4 à 45 (cartes) et 48 (dos), calcule les masques, extrait le nom, l'idée reçue et les arguments de chaque carte, puis met à jour `site/index.html` et la version du cache hors-ligne. Si la mise en page du kit change, ajuste les constantes en haut du script.
+Le script découpe les pages 4 à 45 (cartes) et 48 (dos), calcule les masques, extrait le nom, l'idée reçue et les arguments de chaque carte, puis met à jour `site/index.html` et la version du cache hors-ligne. Seules les cartes vraiment modifiées sont remplacées, et le dossier `bilan/` montre ce qui a changé. Si la mise en page du kit change, ajuste les constantes en haut du script.
 
 Après une modification du code seulement :
 

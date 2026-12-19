@@ -1,0 +1,141 @@
+# Régénère les cartes depuis un nouveau PDF du kit, puis ouvre une pull request à relire.
+#   - ajouter l'étiquette « regen » à une issue qui contient le PDF (glissé dans le texte ou un commentaire) ;
+#   - ou lancer le workflow à la main avec l'adresse du PDF.
+# Seul le propriétaire du dépôt peut le déclencher, et seuls ses propres messages sont lus.
+name: Régénérer les cartes
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pdf:
+        description: Adresse du PDF du kit (https)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  regen:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'regen' &&
+       github.event.issue.user.login == github.repository_owner &&
+       github.event.sender.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: regen
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      BASE: ${{ github.ref_name }}
+      BRANCHE: kit-${{ github.event.issue.number && format('issue-{0}', github.event.issue.number) || github.run_id }}
+      JOURNAL: ${{ github.workspace }}/../journal.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      # l'étiquette est retirée tout de suite : il suffira de la remettre pour relancer
+      - name: Prendre en compte la demande
+        if: env.ISSUE
+        run: gh issue edit "$ISSUE" --remove-label regen
+
+      - name: Télécharger le PDF
+        env:
+          ADRESSE: ${{ inputs.pdf }}
+        run: |
+          if [ -n "$ISSUE" ]; then
+            ADRESSE=$(gh issue view "$ISSUE" --json body,comments \
+                --jq '.body, (.comments[] | select(.author.login == env.GITHUB_REPOSITORY_OWNER) | .body)' \
+              | grep -oiE 'https://github\.com/(user-attachments|[^/ ]+/[^/ ]+)/files/[0-9]+/[^] )"<>]+\.pdf' | tail -1 || true)
+            [ -n "$ADRESSE" ] || { echo "Aucun PDF trouvé dans l'issue : glisse le fichier dans le texte ou dans un commentaire, attends la fin de l'envoi, puis remets l'étiquette." | tee "$JOURNAL"; exit 1; }
+          fi
+          echo "PDF : $ADRESSE"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 60000000 -o "$RUNNER_TEMP/kit.pdf" -- "$ADRESSE" \
+            || { echo "Le PDF n'a pas pu être téléchargé : $ADRESSE" | tee "$JOURNAL"; exit 1; }
+          [ "$(head -c 5 "$RUNNER_TEMP/kit.pdf")" = "%PDF-" ] \
+            || { echo "Le fichier téléchargé n'est pas un PDF : $ADRESSE" | tee "$JOURNAL"; exit 1; }
+          echo "ADRESSE=$ADRESSE" >> "$GITHUB_ENV"
+
+      - name: Installer les outils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q opencv-python-headless numpy pillow
+
+      - name: Régénérer les cartes
+        id: regen
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" outils/maj_contenu.py "$RUNNER_TEMP/kit.pdf" --bilan "$RUNNER_TEMP/bilan" 2>&1 | tee "$JOURNAL"
+          [ -z "$(git status --porcelain site)" ] || echo "change=oui" >> "$GITHUB_OUTPUT"
+
+      - name: Rien à changer
+        if: steps.regen.outputs.change != 'oui'
+        run: |
+          echo "Ce PDF correspond déjà aux cartes en ligne : rien à changer, pas de pull request." > "$RUNNER_TEMP/reponse.md"
+          cat "$RUNNER_TEMP/reponse.md" >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$ISSUE" ] || gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/reponse.md"
+
+      - name: Ouvrir la pull request
+        if: steps.regen.outputs.change == 'oui'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$BRANCHE"
+          git add site
+          git commit -q -m "Kit : mise à jour des cartes"
+          git push -q --force origin "$BRANCHE"
+
+          # les images du bilan vont sur une branche à part (« bilans »), jamais dans le site
+          bilan="$RUNNER_TEMP/bilan"
+          arbre=$(for f in planche avant-apres; do
+                    [ ! -f "$bilan/$f.jpg" ] || printf '100644 blob %s\t%s.jpg\n' "$(git hash-object -w "$bilan/$f.jpg")" "$f"
+                  done | git mktree)
+          parent=$(git ls-remote origin refs/heads/bilans | cut -f1)
+          [ -z "$parent" ] || git fetch -q --depth 1 origin "$parent"
+          commit=$(git commit-tree "$arbre" ${parent:+-p "$parent"} -m "Bilan $BRANCHE")
+          git push -q origin "$commit:refs/heads/bilans"
+          sed -i -E "s#\]\((planche|avant-apres)\.jpg\)#](https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$commit/\1.jpg)#" "$bilan/bilan.md"
+
+          {
+            cat "$bilan/bilan.md"
+            echo "---"
+            echo "Fusionner cette pull request met le site à jour. Si quelque chose ne va pas, ferme-la : rien ne sera publié."
+            echo
+            echo "PDF : $ADRESSE (SHA-256 \`$(sha256sum "$RUNNER_TEMP/kit.pdf" | cut -c1-16)…\`)"
+            [ -z "$ISSUE" ] || { echo; echo "Closes #$ISSUE"; }
+          } > "$RUNNER_TEMP/pr.md"
+          titre="Mise à jour du kit"
+          ! grep -q '^## ⚠️' "$bilan/bilan.md" || titre="⚠️ $titre (à vérifier)"
+
+          pr=$(gh pr list --head "$BRANCHE" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$titre" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            pr=$(gh pr create --base "$BASE" --head "$BRANCHE" --title "$titre" --body-file "$RUNNER_TEMP/pr.md")
+          fi
+          echo "Pull request à relire : $pr" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -z "$ISSUE" ] || gh issue comment "$ISSUE" --body "Les cartes sont régénérées. Pull request à relire : $pr"
+
+      - name: Signaler l'échec
+        if: failure()
+        run: |
+          {
+            echo "La régénération a échoué, rien n'a été modifié."
+            echo
+            echo '```'
+            tail -n 3 "$JOURNAL" 2>/dev/null || echo "Erreur avant la lecture du PDF."
+            echo '```'
+            echo "[Journal complet]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } > "$RUNNER_TEMP/echec.md"
+          cat "$RUNNER_TEMP/echec.md" >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$ISSUE" ] || gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/echec.md"
