@@ -199,6 +199,19 @@
   /* « Crée ta carte » : au-dessus du bout de la main, là où arrivent les cartes perso ; hauteur réglée par placeNav */
   #plusBtn { right: max(calc(env(safe-area-inset-right) + 16px), calc(50% - 230px * var(--k, 1))); transition: opacity .25s, scale .18s; }
   #plusBtn:active { scale: .92; }
+  #plusBtn svg { transition: rotate .25s cubic-bezier(.3,.7,.3,1); } #plusBtn[aria-expanded=true] svg { rotate: 45deg; }
+  .menu { position: fixed; inset: 0; z-index: 8; visibility: hidden; transition: visibility 0s .18s; }
+  .menu.on { visibility: visible; transition-delay: 0s; }
+  .menu div {
+    position: absolute; min-width: 248px; padding: 6px; border-radius: 20px; background: rgba(18,6,28,.88); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 44px rgba(0,0,0,.45);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transform-origin: calc(100% - 20px) 100%; opacity: 0; scale: .86; translate: 0 8px; transition: opacity .16s, scale .22s cubic-bezier(.3,.7,.3,1), translate .22s cubic-bezier(.3,.7,.3,1);
+  }
+  .menu.on div { opacity: 1; scale: 1; translate: 0 0; }
+  .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-radius: 14px; background: none; color: var(--texte); font: 600 16px/1.2 system-ui; text-align: left; cursor: pointer; }
+  .menu button:active { background: rgba(255,255,255,.1); } @media (hover: hover) { .menu button:hover { background: rgba(255,255,255,.07); } }
+  .menu button:focus-visible { outline: 2px solid var(--lien); outline-offset: -2px; }
+  .menu svg { flex: none; opacity: .8; }
+  @media (prefers-reduced-motion: reduce) { .menu, .menu div, #plusBtn svg { transition: none; } }
   body.zoomed .tbtn { opacity: 0; pointer-events: none; }
   .info { z-index: 5; }
   /* pastille de progression sous le titre */
@@ -437,7 +450,20 @@
   }
   .bouton:active { scale: .985; }
   .bouton[hidden] { display: none; }
-  .modif { margin: 14px 0 10px; }
+  .modif { margin: 16px 0 10px; } .sheet .note.modif { margin: 0 0 16px; }
+  .sheet .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sheet .deux .bouton { padding-inline: 10px; }
+  .sheet .note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; opacity: .65; }
+  .colle { margin-top: 14px; } .colle[hidden] { display: none; }
+  .colle textarea { display: block; width: 100%; height: 74px; box-sizing: border-box; margin: 8px 0 0; padding: 11px 14px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: var(--texte); font: 400 16px/1.4 system-ui; resize: none; outline: 0; scroll-margin: 90px; }
+  .colle textarea:focus { border-color: rgba(255,255,255,.4); }
+  /* carte reçue par un lien */
+  .recu canvas { position: static; inset: auto; touch-action: auto; display: block; width: min(250px, 62vw, 29vh); height: auto; margin: 10px auto 16px; border-radius: 4.2% / 3%; box-shadow: 0 10px 34px rgba(0,0,0,.45); }
+  .recu canvas[hidden] { display: none; }
+  .recu .choix { display: flex; flex-direction: column; } .recu .choix.app #recuApp { order: -1; }   /* app déjà utilisée une fois : proposée en premier */
+  .recu ol { max-width: 330px; margin: 4px auto 0; } .recu ol[hidden] { display: none; }
+  .recu .rond { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: 0 2px; border-radius: 50%; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); vertical-align: -7px; }
+  .recu p { text-align: center; } .recu .bouton { margin-top: 16px; }
   #infoSheet:not(.mienne) .modif, #infoSheet.mienne :is(.kit, .signal) { display: none; }   /* carte perso : rien à voir avec le kit */
   .creer { height: 100%; }
   .creer canvas { position: static; inset: auto; touch-action: auto; }   /* annule la règle de la grande carte */
@@ -482,7 +508,6 @@
   .creer .arg textarea { padding-right: 42px; }
   .creer .arg button { position: absolute; right: 5px; top: 6px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .5; cursor: pointer; display: grid; place-items: center; }
   .creer .lien { margin: 8px 0 0; padding: 8px 0; border: 0; background: none; color: var(--lien); font: 600 15px/1.2 system-ui; cursor: pointer; }
-  .creer .note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; opacity: .65; }
   .creer .alerte { margin: 0; font-size: 15px; line-height: 1.4; color: #ffb37a; }
   .creer .alerte:empty { display: none; }
   .creer .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 9px 0 12px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); }
@@ -596,10 +621,14 @@
 <div class="hand" id="hand"></div>
 <button class="tbtn" id="helpBtn" aria-label="Aide">?</button>
 <button class="playq" id="playQuick"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
-<button class="tbtn" id="plusBtn" aria-label="Crée ta carte"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button class="tbtn" id="plusBtn" aria-label="Ajouter une carte" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button class="tbtn" id="infoBtn" aria-label="Texte de la carte">i</button>
 <button class="tbtn nav" id="prevBtn" aria-label="Carte précédente"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="tbtn nav" id="nextBtn" aria-label="Carte suivante"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="menu" id="plusMenu"><div role="menu" aria-label="Ajouter une carte">
+  <button role="menuitem" id="menuCree"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5l.9-3.8 8.7-8.7a1.9 1.9 0 0 1 2.7 0l.2.2a1.9 1.9 0 0 1 0 2.7l-8.7 8.7zM11.6 5.5l2.9 2.9"/></svg>Créer une carte</button>
+  <button role="menuitem" id="menuColle"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 4H5.6A1.6 1.6 0 0 0 4 5.6v10.8A1.6 1.6 0 0 0 5.6 18h8.8a1.6 1.6 0 0 0 1.6-1.6V5.6A1.6 1.6 0 0 0 14.4 4h-1.6"/><rect x="7.2" y="2" width="5.6" height="3.8" rx="1.2"/><path d="M10 8.8v5M7.8 11.7l2.2 2.2 2.2-2.2"/></svg>Coller une carte reçue</button>
+</div></div>
 <div class="sheet-bg" id="sheetBg"></div>
 <section class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <header><h2 id="helpTitle">Comment ça marche</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -642,7 +671,8 @@
   </header>
   <p class="idea" id="iIdea"></p>
   <ul class="args" id="iArgs"></ul>
-  <button class="bouton modif" id="modifBtn">Modifier cette carte</button>
+  <div class="deux modif"><button class="bouton" id="partageBtn"><i class="anneau"></i><span>Partager</span></button><button class="bouton" id="modifBtn">Modifier</button></div>
+  <p class="note modif">Toute personne qui a le lien peut ouvrir la carte<span id="partagePhoto" hidden> et voir la photo</span>.<span id="partageLong" hidden> Ce lien est long : certaines applis peuvent le couper ou le refuser.</span></p>
   <p class="kit">Arguments à jour sur le <a href="https://melenchon2027.fr/7familles">kit officiel</a>.</p>
   <p class="signal"><a data-signal="carte"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5h7.5L8.6 4.4l1.9 2.9H3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signaler une mise à jour du kit</a><button type="button" data-mail aria-label="Copier l'adresse mail"></button></p>
   <button class="playbtn" id="playBtn"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
@@ -654,8 +684,21 @@
   <ul class="fams" id="fams"></ul>
   <h3>Mes cartes<span id="persoNb"></span></h3>
   <ul class="perso" id="perso"></ul>
-  <button class="bouton" id="creerBtn">Crée ta carte</button>
+  <div class="deux"><button class="bouton" id="creerBtn">Crée ta carte</button><button class="bouton" id="collerBtn">Coller un lien</button></div>
+  <div class="colle" id="colle" hidden><label><span id="colleTxt" role="status"></span><textarea id="colleChamp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…"></textarea></label></div>
   <button class="reset" id="resetBtn">Remettre la collection à zéro</button>
+</section>
+<section class="sheet recu" id="recuSheet" role="dialog" aria-modal="true" aria-labelledby="recuTitle">
+  <header><h2 id="recuTitle">Une carte pour toi</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+  <canvas id="recuVue" width="1241" height="1749" role="img" hidden></canvas>
+  <p id="recuTxt" role="status"></p>
+  <div class="choix" id="recuChoix">
+    <button class="bouton" id="recuBtn"><i class="anneau"></i><span>Ajouter à mes cartes</span></button>
+    <button class="bouton" id="recuApp" hidden>Envoyer dans l'app</button>
+  </div>
+  <p class="note" id="recuNote" hidden>Sur iPhone, Safari et l'app installée gardent chacun leurs cartes.</p>
+  <ol id="recuEtapes" hidden><li>Ouvre l'app depuis ton écran d'accueil.</li><li>Touche <span class="rond"><svg width="10" height="10" viewBox="0 0 16 16" aria-label="plus"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span> puis <b>Coller une carte reçue</b>.</li></ol>
+  <p class="note" id="recuMaj" hidden>Pas de + dans l'app ? Ferme-la complètement et rouvre-la : elle se met à jour toute seule.</p>
 </section>
 <section class="sheet creer" id="creerSheet" role="dialog" aria-modal="true" aria-labelledby="creerTitle">
   <header><h2 id="creerTitle">Crée ta carte</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -703,7 +746,7 @@
             <div class="zoom"><input type="range" id="cZoom" min="1" max="4" step="0.01" aria-label="Zoom"><button type="button" class="outil" id="cChanger">Changer</button><button type="button" class="outil" id="cRetire">Retirer</button></div>
             <div class="styles" id="cStyles" role="radiogroup" aria-label="Style de la photo"></div>
           </div>
-          <p class="note">La photo reste sur ton appareil.</p>
+          <p class="note">La photo reste sur ton appareil, sauf si tu partages ta carte.</p>
         </div>
       </fieldset>
       <p class="alerte" id="cAlerte" role="status"></p>
@@ -1428,7 +1471,207 @@ const CartePerso = (() => {
     document.fonts.add(f);
   }
   const charge = (base = 'polices/') => pret ||= Promise.all(['titre', 'famille', 'texte', 'chiffre'].map(q => police(q, `${base}${q === 'chiffre' ? 'chiffres' : q}.woff2`))).catch(e => { pret = null; throw e; });
-  return { rendre, illustration, peinture, dessin, encre, pose, charge, nuances, COULEURS, L, H };
+  // photo telle qu'elle est cadrée, en niveaux de gris (0 à 255), lumière déjà équilibrée : tous les styles partent de là
+  function cadrage(illus, l, h) {
+    const c = document.createElement('canvas'); c.width = l; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }), o = placePhoto(illus, l, h); x.imageSmoothingQuality = 'high'; x.drawImage(illus.photo, o.x, o.y, o.w, o.h);
+    const g = gris(x.getImageData(0, 0, l, h).data, l * h); c.width = 0; return g.map(v => v * 255);
+  }
+  return { rendre, illustration, peinture, dessin, encre, pose, cadrage, charge, nuances, COULEURS, L, H };
+})();
+
+// ---------- cartes partagées par lien ----------
+// Toute la carte (textes, dessin, photo en niveaux de gris) tient dans l'adresse, après le # : rien ne passe par un serveur.
+// Un lien déjà envoyé doit rester lisible : ne rien changer ici (ni les constantes, ni AMORCE) sans passer à une VERSION de plus.
+const Lien = (() => {
+  const VERSION = '1', LC = 506;   // largeur de la photo transmise
+  // ----- codeur arithmétique adaptatif, dans les deux sens : avec des octets il les lit, sinon il écrit -----
+  const PAS = Array.from({ length: 40 }, (_, n) => Math.max(6, Math.round(256 / (n + 2))));   // apprend vite au début, puis se stabilise
+  const modele = n => ({ p: new Uint16Array(n).fill(16384), n: new Uint8Array(n) });
+  const apprend = (m, i, b) => { m.p[i] += ((b ? 32 : 32736) - m.p[i]) * PAS[m.n[i]] >> 8; if (m.n[i] < 39) m.n[i]++; };
+  function flux(o) {
+    const lire = !!o, s = []; let bas = 0, plage = 4294967295, garde = 0, n = 1, k = 0, passes = 0;
+    const octet = () => k < o.length ? o[k++] : 0;
+    const sort = () => {
+      if (bas < 4278190080 || bas >= 4294967296) { const r = bas >= 4294967296 ? 1 : 0; let t = garde; do { s.push((t + r) & 255); t = 255; } while (--n); garde = Math.floor(bas / 16777216) & 255; }
+      n++; bas = bas % 16777216 * 256;
+    };
+    if (lire) for (let i = 0; i < 4; i++) bas = bas * 256 + octet();
+    const bit = (p, b) => {   // p : chance d'avoir un 0, sur 32768
+      const c = (plage >>> 15) * p;
+      if (lire) b = bas >= c ? 1 : 0;
+      if (b) { bas += lire ? -c : c; plage -= c; } else plage = c;
+      while (plage < 16777216) { plage *= 256; passes++; if (lire) bas = bas * 256 + octet(); else sort(); }
+      return b;
+    };
+    return {
+      lire, bit, passes: () => passes,   // octets consommés, identique à l'aller et au retour : sert de budget
+      code(m, i, b) { b = bit(m.p[i], b); apprend(m, i, b); return b; },
+      fin() { for (let i = 0; i < 5; i++) sort(); s.shift(); while (s.length && !s[s.length - 1]) s.pop(); return s; }
+    };
+  }
+  // entier positif : sa longueur en bits (apprise), puis ses bits
+  function nombre(f, m, d, v = 0) {
+    v++; let l = 0; const L = f.lire ? 0 : 31 - Math.clz32(v); while (l < 16 && f.code(m, d + l, l < L ? 1 : 0)) l++;
+    let r = 1; for (let j = l - 1; j >= 0; j--) r = r * 2 + (j === l - 1 ? f.code(m, d + 17 + l, v >> j & 1) : f.bit(16384, v >> j & 1));
+    return r - 1;
+  }
+  const signe = (f, m, d, v = 0) => { const z = nombre(f, m, d, v > 0 ? v * 2 - 1 : -v * 2); return z & 1 ? (z + 1) / 2 : -z / 2; };
+
+  // ----- textes : chaque lettre est devinée d'après les précédentes, en partant d'un peu de français -----
+  const AMORCE = "Pense que voter ne change rien. Pense que les politiques sont tous les mêmes. Trouve qu’il y a trop d’impôts, trop d’aides et pas assez de travail. Ne croit plus à rien, n’a pas le temps, préfère regarder la télé. "
+    + "Alors pourquoi est-ce que les plus riches, eux, votent toujours ? C’est justement parce que tu ne votes pas que les choses ne changent pas. Tu as raison d’être en colère, mais la colère toute seule ne suffit pas : il faut aussi une majorité pour faire passer des lois. "
+    + "Les congés payés, la sécurité sociale, la retraite, les 35 heures : tout ce que nous avons, nous l’avons gagné ensemble. Dans notre programme, il y a des mesures chiffrées pour augmenter les salaires, baisser le prix de l’énergie et des loyers, et mieux partager les richesses. "
+    + "Le problème, ce n’est pas ton voisin, c’est celui qui gagne des millions pendant que l’hôpital et l’école manquent de moyens. Est-ce que tu connais quelqu’un qui a refusé une augmentation ? On peut en parler quand tu veux, avec des exemples et sans se fâcher. "
+    + "Et si on regardait les chiffres ? En France, il y a plus de neuf millions de personnes qui vivent sous le seuil de pauvreté. Je te propose de venir avec moi dimanche au bureau de vote, et après on mange à la maison. Le Neveu, La Cousine, Le Parrain, La Belle-Mère. Famille des gens pressés. ";
+  const RARES = '’“”…œŒ–—€';   // hors du premier jeu de 256 caractères, mais courants
+  function textes(f) {
+    const N = 4, M = Array.from({ length: N }, () => modele(65536)), POIDS = Array.from({ length: 40 }, (_, n) => n ? (n + 1) * (n + 1) : 1), ou = [0, 0, 0, 0]; let a = 32, b = 32, c = 32, mot = 0;
+    const lettre = (x, amorce) => {
+      const h = [a, a + b * 256, a + b * 256 + c * 65536, mot]; let g = 1;
+      while (g < 256) {
+        let s = 0, t = 0; for (let k = 0; k < N; k++) { const i = ou[k] = k ? Math.imul(Math.imul(h[k], 2654435761) + g, 2654435761) >>> 16 : h[0] * 256 + g, w = POIDS[M[k].n[i]] * (k + 1); s += M[k].p[i] * w; t += w; }
+        let y = x >> (7 - (31 - Math.clz32(g))) & 1; if (!amorce) y = f.bit(Math.min(32700, Math.max(68, Math.floor(s / t))), y);
+        for (let k = 0; k < N; k++) apprend(M[k], ou[k], y); g = g * 2 + y;
+      }
+      g -= 256; mot = g === 32 || g === 39 || g === 0 || g === 128 ? 0 : Math.imul(mot + g + 1, 2654435761) >>> 8; c = b; b = a; a = g; return g;
+    };
+    const range = q => { const r = RARES.indexOf(String.fromCharCode(q)); return r >= 0 ? 128 + r : q < 256 && q > 31 && !(q > 127 && q < 160) ? q : 27; };
+    for (const q of AMORCE) lettre(range(q.charCodeAt(0)), true);
+    return (s = '', max) => {
+      s = s.replace(/\s+/g, ' ').trim().slice(0, max); let r = '';
+      for (let i = 0; i <= max; i++) {
+        const q = i < s.length ? s.charCodeAt(i) : 0, x = lettre(q ? range(q) : 0); if (!x) break;
+        if (x === 27) { let v = 0; for (let j = 15; j >= 0; j--) v = v * 2 + f.bit(16384, q >> j & 1); r += String.fromCharCode(v); } else r += x > 127 && x < 160 ? RARES[x - 128] || '' : String.fromCharCode(x);
+      }
+      return r.slice(0, max);
+    };
+  }
+
+  // ----- dessin -----
+  const ENCRES = ['noir', 'fonce', 'moyen', 'clair', 'blanc'], STYLES = ['', 'leger', 'dessin', 'encre', 'points'];
+  // garde les points utiles : ceux qu'on retire étaient à moins d'un pixel du tracé
+  function allege(p) {
+    const r = [p[0]]; let d = 0;
+    for (let i = 2; i < p.length; i++) {
+      const A = p[d], B = p[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; let loin = l > 34;
+      for (let k = d + 1; k < i && !loin; k++) loin = Math.abs((B[0] - A[0]) * (p[k][1] - A[1]) - (B[1] - A[1]) * (p[k][0] - A[0])) / l > 1;
+      if (loin) { d = i - 1; r.push(p[d]); }
+    }
+    if (p.length > 1) r.push(p[p.length - 1]); return r;
+  }
+  function dessin(f, traits = []) {
+    const m = modele(8 * 40), n = Math.min(600, nombre(f, m, 0, traits.length)), r = []; let total = 0;
+    for (let i = 0; i < n; i++) {
+      const t = traits[i] || { c: 'noir', e: 13, p: [] }, p = f.lire ? [] : allege(t.p).map(q => q.map(v => Math.round(v / 2))), o = {};
+      const c = nombre(f, m, 40, Math.max(0, ENCRES.indexOf(t.c))), e = nombre(f, m, 80, Math.round(t.e)); if (f.code(m, 39, t.plein ? 1 : 0)) o.plein = 1;
+      const l = Math.min(4000, nombre(f, m, 120, p.length)), q = []; let x = 0, y = 0, dx = 0, dy = 0; total += l; if (total > 30000) throw new Error('dessin trop long');
+      for (let k = 0; k < l; k++) {
+        const b = p[k] || [0, 0];
+        if (!k) { x = signe(f, m, 160, b[0]); y = signe(f, m, 160, b[1]); }
+        else { const px = Math.round(dx * .8), py = Math.round(dy * .8); dx = signe(f, m, 200, b[0] - x - px) + px; dy = signe(f, m, 240, b[1] - y - py) + py; x += dx; y += dy; }
+        q.push([x * 2, y * 2]);
+      }
+      if (q.length) r.push({ c: ENCRES[c] || 'noir', e: e || 1, p: q, ...o });
+    }
+    return r;
+  }
+
+  // ----- photo en niveaux de gris : ondelettes 9/7, puis plans de bits du plus fort au plus faible. On s'arrête au budget : le début suffit toujours à faire une image -----
+  const A = [-1.586134342, -.05298011854, .8829110762, .4435068522], K = 1.149604398, NIV = 5, BLOC = 8;
+  const tailles = (l, h) => { const t = [[l, h]]; for (let i = 0; i < NIV; i++) t.push([(t[i][0] + 1) >> 1, (t[i][1] + 1) >> 1]); return t; };
+  function ondelettes(v, l, h, inverse) {
+    const T = tailles(l, h), t = new Float64Array(Math.max(l, h));
+    const ligne = (n, pas, d) => {
+      if (n < 2) return;
+      const m = (n + 1) >> 1, leve = (a, o) => { for (let i = o; i < n; i += 2) t[i] += a * ((i ? t[i - 1] : t[1]) + (i < n - 1 ? t[i + 1] : t[n - 2])); }, place = i => d + (i & 1 ? m + (i >> 1) : i >> 1) * pas;
+      if (inverse) { for (let i = 0; i < n; i++) t[i] = i & 1 ? v[place(i)] * K : v[place(i)] / K; leve(-A[3], 0); leve(-A[2], 1); leve(-A[1], 0); leve(-A[0], 1); for (let i = 0; i < n; i++) v[d + i * pas] = t[i]; }
+      else { for (let i = 0; i < n; i++) t[i] = v[d + i * pas]; leve(A[0], 1); leve(A[1], 0); leve(A[2], 1); leve(A[3], 0); for (let i = 0; i < n; i++) v[place(i)] = i & 1 ? t[i] / K : t[i] * K; }
+    };
+    for (let q = 0; q < NIV; q++) {
+      const [w, g] = T[inverse ? NIV - 1 - q : q], X = () => { for (let y = 0; y < g; y++) ligne(w, 1, y * l); }, Y = () => { for (let x = 0; x < w; x++) ligne(g, l, x); };
+      if (inverse) { Y(); X(); } else { X(); Y(); }
+    }
+  }
+  function photo(f, l, h, gris, budget) {
+    const n = l * h, m = modele(80), v = new Float64Array(n), M = new Int32Array(n), neg = new Uint8Array(n), vu = new Uint8Array(n), bas = new Uint8Array(n); let moy = 0, haut = 0;
+    if (gris) {
+      for (let i = 0; i < n; i++) moy += gris[i] / n; moy = Math.round(moy); for (let i = 0; i < n; i++) v[i] = gris[i] - moy;
+      ondelettes(v, l, h); for (let i = 0; i < n; i++) { M[i] = Math.abs(v[i]); neg[i] = v[i] < 0 ? 1 : 0; haut = Math.max(haut, M[i]); } haut = haut ? Math.floor(Math.log2(haut)) : 0;
+    }
+    moy = Math.min(255, nombre(f, m, 0, moy)); haut = Math.min(14, nombre(f, m, 40, haut)); budget = nombre(f, m, 0, budget);
+    // bandes, de la plus grossière à la plus fine ; m : la même zone, un niveau au-dessus
+    const T = tailles(l, h), B = [{ x: 0, y: 0, w: T[NIV][0], h: T[NIV][1], n: NIV }];
+    for (let i = NIV - 1; i >= 0; i--) { const [W, H] = T[i], [w, g] = T[i + 1]; for (const [x, y, a, b] of [[w, 0, W - w, g], [0, g, w, H - g], [w, g, W - w, H - g]]) B.push({ x, y, w: a, h: b, n: i, m: B.length > 3 ? B[B.length - 3] : null }); }
+    for (const b of B) { b.bw = Math.ceil(b.w / BLOC); b.bh = Math.ceil(b.h / BLOC); b.plein = new Uint8Array(b.bw * b.bh); }
+    const mBloc = modele(12), mVu = modele(90), mSuite = modele(3), fin = f.passes() + budget;
+    plans: for (let p = haut; p >= 0; p--) for (const b of B) {
+      const s = 2 ** p, e = b.m, fine = b.n < 2 ? 1 : 0;
+      for (let by = 0; by < b.bh; by++) for (let bx = 0; bx < b.bw; bx++) {
+        if (f.passes() >= fin) break plans;
+        const k = by * b.bw + bx, x0 = bx * BLOC, y0 = by * BLOC, x1 = Math.min(b.w, x0 + BLOC), y1 = Math.min(b.h, y0 + BLOC);
+        if (!b.plein[k]) {   // bloc encore vide : un seul bit s'il le reste
+          const pres = (bx && b.plein[k - 1]) + (by && b.plein[k - b.bw]) + (bx < b.bw - 1 && b.plein[k + 1]) + (by < b.bh - 1 && b.plein[k + b.bw]), mere = e ? e.plein[Math.min(e.bh - 1, by >> 1) * e.bw + Math.min(e.bw - 1, bx >> 1)] : 1; let u = 0;
+          if (gris) bloc: for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (M[(b.y + y) * l + b.x + x] >= s) { u = 1; break bloc; }
+          if (!f.code(mBloc, Math.min(pres, 2) * 2 + mere + fine * 6, u)) continue; b.plein[k] = 1;
+        }
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          const i = (b.y + y) * l + b.x + x;
+          if (vu[i]) { if (f.code(mSuite, Math.min(2, vu[i] - 1), M[i] & s ? 1 : 0) && f.lire) M[i] |= s; if (vu[i] < 3) vu[i]++; bas[i] = p; continue; }
+          const g = x > 0, d = x < b.w - 1, a = y > 0, c = y < b.h - 1, z = j => vu[j] ? 1 : 0;
+          const droit = (g && z(i - 1)) + (d && z(i + 1)) + (a && z(i - l)) + (c && z(i + l)), biais = (a && g && z(i - l - 1)) + (a && d && z(i - l + 1)) + (c && g && z(i + l - 1)) + (c && d && z(i + l + 1));
+          const mere = e ? z((e.y + Math.min(e.h - 1, y >> 1)) * l + e.x + Math.min(e.w - 1, x >> 1)) : 2;
+          if (f.code(mVu, (droit * 3 + Math.min(2, biais)) * 3 + mere + fine * 45, M[i] >= s ? 1 : 0)) { vu[i] = 1; bas[i] = p; if (f.lire) M[i] = s; neg[i] = f.bit(16384, neg[i]); }
+        }
+      }
+    }
+    if (!f.lire) return null;
+    for (let i = 0; i < n; i++) v[i] = M[i] ? (M[i] + .42 * 2 ** bas[i]) * (neg[i] ? -1 : 1) : 0;
+    ondelettes(v, l, h, true); const r = new Uint8ClampedArray(n); for (let i = 0; i < n; i++) r[i] = v[i] + moy; return r;
+  }
+
+  // ----- la carte : le même parcours sert à écrire et à lire -----
+  function passe(f, c, gris) {
+    const m = modele(160), t = textes(f), r = { illus: {} }, n = (v, d = 0) => nombre(f, m, d, v);
+    r.num = Math.min(99, Math.max(1, n(c.num))); const fam = Math.min(7, n(c.famille === 'perso' ? 7 : c.famille, 40)); r.famille = fam === 7 ? 'perso' : fam;
+    if (fam === 7) { const q = parseInt((c.famCouleur || '#000000').slice(1), 16); let v = 0; for (let j = 23; j >= 0; j--) v = v * 2 + f.bit(16384, q >> j & 1); r.famCouleur = '#' + v.toString(16).padStart(6, '0'); }
+    r.famNom = fam === 7 ? t(c.famNom, 40) : ''; r.nom = t(c.nom, 28); r.idee = t(c.idee, 110);
+    const a = c.args || [], na = Math.min(4, n(a.length, 40)); r.args = []; for (let i = 0; i < na; i++) r.args.push(t(a[i], 520));
+    const i = c.illus || {}; r.illus.h0 = Math.min(900, Math.max(60, n(i.h0, 80))); r.illus.style = STYLES[n(STYLES.indexOf(i.style), 40)] ?? 'dessin';
+    r.illus.traits = dessin(f, i.traits);
+    if (f.code(m, 159, gris ? 1 : 0)) {
+      // budget : le lien entier doit rester sous 4 000 caractères, la limite d'un message Telegram
+      const fin = /^(|leger)$/.test(i.style) ? 2200 : 1600, h = Math.round(r.illus.h0 * LC / 1013);
+      r.illus.gris = photo(f, LC, h, gris, Math.max(700, Math.min(fin, 2880 - f.passes()))); r.illus.l = LC; r.illus.h = h;
+    }
+    return r;
+  }
+
+  // ----- octets ↔ lettres et chiffres seulement : aucune messagerie ne coupe ni ne met en forme ce lien -----
+  const ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', LOG = Math.log2(62);
+  function lettres(o) {
+    let s = '';
+    for (let i = 0; i < o.length; i += 32) { const b = o.slice(i, i + 32); let v = 0n, q = ''; for (const x of b) v = v * 256n + BigInt(x); for (let k = Math.ceil(b.length * 8 / LOG); k > 0; k--) { q = ALPHA[Number(v % 62n)] + q; v /= 62n; } s += q; }
+    return s;
+  }
+  function octets(s) {
+    const o = [];
+    for (let i = 0; i < s.length; i += 43) { const b = s.slice(i, i + 43), n = Math.floor(b.length * LOG / 8), q = []; let v = 0n; for (const x of b) v = v * 62n + BigInt(ALPHA.indexOf(x)); for (let k = 0; k < n; k++) { q.unshift(Number(v & 255n)); v >>= 8n; } o.push(...q); }
+    return o;
+  }
+  const empreinte = (o, h = 2166136261) => { for (const x of o) h = Math.imul(h ^ x, 16777619); return h >>> 0; };
+
+  return {
+    LC,
+    // c : carte aux cotes de son cadre (illus.h0) ; gris : sa photo déjà cadrée, LC de large, une valeur de 0 à 255 par pixel
+    ecrit(c, gris) { const f = flux(); passe(f, c, gris); const o = f.fin(), e = empreinte(o); return '#c' + VERSION + lettres([...o, e & 255, e >> 8 & 255, e >> 16 & 255]); },
+    trouve: s => (/#c(\d[0-9A-Za-z]{12,})/.exec(s) || [])[1],
+    lit(s) {
+      if (s[0] !== VERSION) throw new Error('version'); const o = octets(s.slice(1)), e = empreinte(o.slice(0, -3));
+      if (o.length < 4 || [0, 8, 16].some((d, i) => o[o.length - 3 + i] !== (e >> d & 255))) throw new Error('abime');
+      return { ...passe(flux(o.slice(0, -3)), {}), id: 'l' + e.toString(36) + empreinte(o, 5381).toString(36) };
+    }
+  };
 })();
 </script>
 
@@ -2134,6 +2377,7 @@ const CartePerso = (() => {
     document.getElementById('iIdea').textContent = tx.idea;
     const ul = document.getElementById('iArgs'); ul.textContent = '';
     tx.args.forEach(a => { const li = document.createElement('li'); li.textContent = a; ul.appendChild(li); });
+    if (c.id) creer.prepareLien(c);
     renderCol();
   }
   function showSheet(id){
@@ -2147,6 +2391,7 @@ const CartePerso = (() => {
   function hideSheet(){
     if (!openSheet) return;
     if (openSheet.id === 'creerSheet') creer.quitte();
+    if (openSheet.id === 'recuSheet') creer.oublieLien();
     openSheet.classList.remove('on'); sheetBg.classList.remove('on'); openSheet = null;
   }
   document.getElementById('helpBtn').addEventListener('click', () => showSheet('helpSheet'));
@@ -2249,7 +2494,7 @@ const CartePerso = (() => {
     gyroBase = null;   // l'inclinaison de référence n'est plus la même
     [0, 150, 450, 900].forEach(ms => setTimeout(replacer, ms));
   });
-  window.visualViewport?.addEventListener('resize', () => { if (!document.body.classList.contains('saisie')) replacer(); });   // iOS se recale parfois sans prévenir la fenêtre ; pas pendant la frappe, sinon le champ repart sous le clavier
+  window.visualViewport?.addEventListener('resize', () => { if (!document.activeElement?.matches('input, textarea')) replacer(); });   // iOS se recale parfois sans prévenir la fenêtre ; pas pendant la frappe, sinon le champ repart sous le clavier
   [200, 600, 1500].forEach(ms => setTimeout(placeNav, ms));
   document.getElementById('infoBtn').addEventListener('click', () => showSheet('infoSheet'));
   sheetBg.addEventListener('click', hideSheet);
@@ -2567,6 +2812,7 @@ const CartePerso = (() => {
     $('cTabPhoto').addEventListener('click', () => onglet('photo'));
 
     // ----- ouverture, enregistrement -----
+    const calques = i => { if (!i.h0){ i.h0 = HP; if (i.mode === 'photo') i.traits = []; else i.photo = null; } return i; };   // cartes d'avant les calques : un seul des deux servait
     async function ouvre(id){
       showSheet('creerSheet'); await ecriture; oublie(); effaces = null;
       E = null;
@@ -2574,7 +2820,7 @@ const CartePerso = (() => {
       sansPolice = false;
       const [c] = await Promise.all([perso.lit(id || 'brouillon').catch(() => null), CartePerso.charge().catch(() => { sansPolice = true; })]);
       E = c || vierge(); delete E.image; delete E.masque; delete E.mini;
-      if (!E.illus.h0){ E.illus.h0 = HP; if (E.illus.mode === 'photo') E.illus.traits = []; else E.illus.photo = null; }   // cartes d'avant les calques : un seul des deux servait
+      calques(E.illus);
       if (E.illus.photo) try { photo = { photo: await ouvrePhoto(E.illus.photo) }; } catch (e) { E.illus.photo = null; }
       $('creerTitle').textContent = id ? 'Modifier ta carte' : 'Crée ta carte';
       $('cNom').value = E.nom; $('cNum').value = E.num; $('cIdee').value = E.idee; $('cFamTxt').value = E.famNom;
@@ -2585,6 +2831,21 @@ const CartePerso = (() => {
       if (photo){ restyle(); vignettes(); } else { compose(); apercu(false); }
       feuille.classList.remove('prepare');
     }
+    // c : la carte à ranger ; dessin : de quoi la dessiner en pleine qualité
+    async function range(c, dessin){
+      const r = CartePerso.rendre(dessin), m = document.createElement('canvas'); m.width = 240; m.height = 338;
+      const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.image, 0, 0, 240, 338);
+      const [image, masque, mini] = await Promise.all([blob(r.image, 'image/jpeg', .9), blob(r.masque, 'image/png'), blob(m, 'image/jpeg', .85)]);
+      r.image.width = r.masque.width = m.width = 0;
+      await perso.ecrit({ ...c, cree: c.cree || Date.now(), maj: Date.now(), image, masque, mini });
+    }
+    // elle sort de la main vers le centre, puis le reflet et l'annonce
+    function arrive(id, titre, texte){
+      const i = CARDS.findIndex(c => c.id === id); if (i < 0) return; if (i !== cur) select(i);
+      if (!titre) return;
+      setTimeout(() => { if (cur === i && !anim) lancerEclat(false); }, 800);
+      setTimeout(toast, 2700, titre, texte, 2600, false);
+    }
     $('cForm').addEventListener('submit', async e => {
       e.preventDefault(); if (!E) return;
       const manque = !E.nom.trim() ? ['cNom', 'Il manque le nom de ton personnage.'] : !E.idee.trim() ? ['cIdee', 'Il manque ce que pense ton personnage.'] : E.famille === 'perso' && !E.famNom.trim() ? ['cFamTxt', 'Il manque le nom de la famille.'] : !E.args.some(a => a.trim()) ? ['cArgs', 'Il faut au moins un argument.'] : null;
@@ -2594,20 +2855,11 @@ const CartePerso = (() => {
       await compression;
       const nouvelle = E.id === 'brouillon';
       try {
-        const r = CartePerso.rendre(donnees(false, true)), m = document.createElement('canvas'); m.width = 240; m.height = 338;
-        const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.image, 0, 0, 240, 338);
-        const [image, masque, mini] = await Promise.all([blob(r.image, 'image/jpeg', .9), blob(r.masque, 'image/png'), blob(m, 'image/jpeg', .85)]);
-        r.image.width = r.masque.width = m.width = 0;
         const id = nouvelle ? 'c' + Date.now().toString(36) : E.id;
-        await perso.ecrit({ ...E, nom: E.nom.trim(), idee: E.idee.trim(), famNom: E.famNom.trim(), args: E.args.filter(a => a.trim()), id, cree: E.cree || Date.now(), maj: Date.now(), image, masque, mini });
+        await range({ ...E, nom: E.nom.trim(), idee: E.idee.trim(), famNom: E.famNom.trim(), args: E.args.filter(a => a.trim()), id }, donnees(false, true));
         if (nouvelle) await perso.efface('brouillon');
         E = null; oublie(); await mesCartes(); hideSheet();
-        // elle sort de la main vers le centre, puis le reflet et l'annonce
-        const i = CARDS.findIndex(c => c.id === id); if (i !== cur) select(i);
-        if (nouvelle){
-          setTimeout(() => { if (cur === i && !anim) lancerEclat(false); }, 800);
-          setTimeout(toast, 2700, 'Ta carte est prête !', 'Elle est au bout de ta main, sur cet appareil.', 2600, false);
-        }
+        arrive(id, nouvelle && 'Ta carte est prête !', 'Elle est au bout de ta main, sur cet appareil.');
       } catch (err) { $('cAlerte').textContent = "La carte n'a pas pu être enregistrée : la mémoire du navigateur est pleine ou bloquée (navigation privée)."; }
       $('cSauve').disabled = false; bouton('cSauve', 'Enregistrer ma carte');
     });
@@ -2658,10 +2910,111 @@ const CartePerso = (() => {
         li.append(im, t, x); ul.append(li);
       }
     }
-    mesCartes();
+    // ----- partage : toute la carte est dans l'adresse, après le # -----
+    const deFamille = c => c.famille === 'perso' ? { nom: c.famNom, couleur: c.famCouleur } : c.famille;
+    async function lien(id){
+      const [c] = await Promise.all([perso.lit(id), CartePerso.charge()]), i = calques(c.illus), ph = i.photo ? await ouvrePhoto(i.photo) : null, vu = { ...i, photo: ph };
+      const toile = document.createElement('canvas'), h = CartePerso.rendre({ ...c, famille: deFamille(c), illus: null }, { image: toile }).hauteur, o = CartePerso.pose(vu, h); toile.width = 0;
+      const gris = ph && CartePerso.cadrage(vu, Lien.LC, Math.round(h * Lien.LC / L)); if (ph) ph.width = 0;
+      const traits = i.traits.map(t => ({ ...t, e: t.e * o.k, p: t.p.map(([x, y]) => [x * o.k + o.x, y * o.k + o.y]) }));
+      return { url: location.origin + location.pathname + Lien.ecrit({ ...c, illus: { ...i, traits, h0: h } }, gris), photo: !!ph };
+    }
+    // préparé dès l'ouverture de la fenêtre : l'iPhone n'ouvre le menu de partage que si on le lui demande tout de suite après le toucher
+    let pret = { cle: '', url: '' };
+    function prepareLien(c){
+      const cle = c.id + c.maj; if (pret.cle === cle) return;
+      const p = pret = { cle, url: '' }; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
+      p.attente = lien(c.id).then(({ url, photo }) => { p.url = url; if (p === pret){ $('partagePhoto').hidden = !photo; $('partageLong').hidden = url.length < 1000; } }).catch(() => {});
+    }
+    async function copie(u){
+      let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
+      bouton('partageBtn', ok ? 'Lien copié' : 'Impossible ici'); setTimeout(() => bouton('partageBtn', 'Partager'), 2200);
+    }
+    $('partageBtn').addEventListener('click', async () => {
+      const p = pret; if (!p.url){ bouton('partageBtn', 'Un instant…', true); await p.attente; bouton('partageBtn', 'Partager'); }
+      if (!p.url) return copie('');
+      if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return copie(p.url);
+      try { await navigator.share({ url: p.url }); } catch (e) { if (e.name !== 'AbortError') copie(p.url); }
+    });
+
+    // ----- carte reçue : montrée avant d'être gardée -----
+    let recue = null;
+    async function prepare(s, c = Lien.lit(s)){
+      await CartePerso.charge();
+      const g = c.illus, illus = { mode: g.gris ? 'photo' : 'dessin', traits: g.traits, h0: g.h0, photo: null, x: .5, y: .5, zoom: 1, style: g.style };
+      if (g.gris){
+        const p = document.createElement('canvas'), x = p.getContext('2d'), im = (p.width = g.l, p.height = g.h, x.createImageData(g.l, g.h));
+        g.gris.forEach((v, k) => { im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v; im.data[k * 4 + 3] = 255; }); x.putImageData(im, 0, 0); illus.photo = p;
+      }
+      return { s, deja: CARDS.some(q => q.id === c.id), c: { ...c, famCouleur: c.famCouleur || COULEURS[0], illus }, dessin: { ...c, famille: deFamille(c), illus: { ...illus } } };   // copie : le moteur y garde ses calculs, à ne pas enregistrer
+    }
+    async function garder({ c, dessin }){
+      const photo = c.illus.photo ? await blob(c.illus.photo, 'image/jpeg', .92) : null;
+      await range({ ...c, illus: { ...c.illus, photo } }, dessin); await mesCartes();
+    }
+    async function recoit(texte, colle){
+      const s = Lien.trouve(texte || ''); if (!s) return false;
+      // envoyée depuis Safari (~ à la fin) : elle y a déjà été vue et acceptée, on la range tout de suite
+      if (colle && texte.includes(s + '~')) try {
+        const q = await prepare(s); if (!q.deja) await garder(q);
+        hideSheet(); arrive(q.c.id, q.deja ? '' : 'Carte ajoutée !', 'Elle est au bout de ta main, sur cet appareil.'); return true;
+      } catch (e) {}   // la fenêtre ci-dessous dira ce qui ne va pas
+      hideSheet(); recue = null; showSheet('recuSheet');
+      for (const q of ['recuVue', 'recuBtn', 'recuApp', 'recuNote', 'recuEtapes', 'recuMaj']) $(q).hidden = true; $('recuTxt').hidden = false; $('recuTitle').textContent = 'Une carte pour toi'; $('recuTxt').textContent = 'Un instant…';
+      let c; try { c = Lien.lit(s); } catch (e) {
+        $('recuTitle').textContent = 'Lien illisible';
+        $('recuTxt').textContent = e.message === 'version' ? "Cette carte vient d'une version plus récente de l'app. Ferme-la puis rouvre-la pour la mettre à jour." : "Ce lien est incomplet. Demande qu'on te le renvoie, et copie-le en entier."; return true;
+      }
+      try { recue = await prepare(s, c); } catch (e) { $('recuTxt').textContent = "Les polices de la carte n'ont pas pu se charger. Vérifie ta connexion, puis rouvre le lien."; return true; }
+      const deja = recue.deja;
+      CartePerso.rendre(recue.dessin, { image: $('recuVue') }); $('recuVue').hidden = false; $('recuVue').setAttribute('aria-label', `Carte ${c.nom}, ${c.idee}`);
+      $('recuSheet').style.setProperty('--fc', (c.famille === 'perso' ? CartePerso.nuances(c.famCouleur) : CartePerso.COULEURS[c.famille]).moyen);
+      $('recuTxt').textContent = deja ? 'Tu as déjà cette carte, elle est au bout de ta main.' : "Quelqu'un te l'a envoyée. Garde-la et elle ira au bout de ta main.";
+      bouton('recuBtn', deja ? 'Voir la carte' : 'Ajouter à mes cartes'); $('recuBtn').hidden = false;
+      // sur iPhone, un lien s'ouvre toujours dans Safari, jamais dans l'app installée, et rien n'est commun aux deux (cache compris, vérifié sur iOS 27)
+      $('recuApp').hidden = $('recuNote').hidden = !(navigator.standalone === false && navigator.maxTouchPoints);
+      $('recuChoix').classList.toggle('app', store.get('lfi-app', '') === 'oui');
+      return true;
+    }
+    $('recuBtn').addEventListener('click', async () => {
+      if (!recue) return; const q = recue, id = q.c.id;
+      if (q.deja){ hideSheet(); return arrive(id); }
+      $('recuBtn').disabled = true; bouton('recuBtn', 'Un instant…', true); await respire();
+      try {
+        await garder(q); hideSheet(); arrive(id, 'Carte ajoutée !', 'Elle est au bout de ta main, sur cet appareil.');
+      } catch (err) { $('recuTxt').textContent = "La carte n'a pas pu être enregistrée : la mémoire du navigateur est pleine ou bloquée (navigation privée)."; }
+      $('recuBtn').disabled = false; bouton('recuBtn', 'Ajouter à mes cartes');
+    });
+    $('recuApp').addEventListener('click', async () => {
+      if (!recue) return;
+      try { await navigator.clipboard.writeText(location.origin + location.pathname + '#c' + recue.s + '~'); } catch (e) { $('recuTxt').textContent = 'Copie impossible ici. Copie le lien depuis ton message, puis colle-le dans l\'app.'; return; }
+      store.set('lfi-app', 'oui');
+      $('recuTitle').textContent = 'Plus que deux gestes'; for (const q of ['recuTxt', 'recuBtn', 'recuApp', 'recuNote']) $(q).hidden = true; $('recuEtapes').hidden = $('recuMaj').hidden = false;
+    });
+    const oublieLien = () => { recue = null; if (Lien.trouve(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
+    async function coller(){
+      let s = null; try { s = await navigator.clipboard.readText(); } catch (e) {}
+      if (await recoit(s, true)) return;
+      if (!openSheet || openSheet.id !== 'colSheet'){ hideSheet(); showSheet('colSheet'); }
+      $('colleTxt').textContent = s ? "Ce que tu as copié n'est pas un lien de carte. Colle-le ici :" : 'Colle ici le lien que tu as reçu :'; $('colleChamp').value = ''; $('colle').hidden = false; $('colleChamp').focus();
+    }
+    $('collerBtn').addEventListener('click', coller);
+    $('colleChamp').addEventListener('input', async e => { if (await recoit(e.target.value, true)) $('colle').hidden = true; });
+    window.addEventListener('hashchange', () => recoit(location.hash));
+
+    mesCartes().then(() => recoit(location.hash));
     $('modifBtn').addEventListener('click', () => { const id = CARDS[cur].id; hideSheet(); ouvre(id); });
     $('creerBtn').addEventListener('click', () => { hideSheet(); ouvre(); });
-    $('plusBtn').addEventListener('click', () => ouvre());
+    // ----- menu du bouton + -----
+    const menu = $('plusMenu');
+    function deplie(oui){
+      if (oui){ const r = $('plusBtn').getBoundingClientRect(), p = menu.firstElementChild.style; p.right = innerWidth - r.right + 'px'; p.bottom = innerHeight - r.top + 10 + 'px'; }
+      menu.classList.toggle('on', oui); $('plusBtn').setAttribute('aria-expanded', oui); if (oui) $('menuCree').focus({ preventScroll: true });
+    }
+    $('plusBtn').addEventListener('click', () => deplie(true));
+    menu.addEventListener('click', () => deplie(false));   // à côté, ou sur un choix
+    $('menuCree').addEventListener('click', () => ouvre()); $('menuColle').addEventListener('click', coller);
+    window.addEventListener('resize', () => deplie(false)); window.addEventListener('keydown', e => { if (e.key === 'Escape') deplie(false); });
     $('cVue').addEventListener('click', () => { if ($('cVue').classList.toggle('grand')) setTimeout(() => E && apercu(false), 40); });
     // ----- clavier du téléphone : il recouvre la page sans la prévenir, seul visualViewport donne la partie encore visible -----
     const vv = window.visualViewport; let repos = 0, large = 0, vise = 0;   // repos : hauteur visible sans clavier
@@ -2699,13 +3052,13 @@ const CartePerso = (() => {
       document.body.classList.toggle('saisie', oui); suivre();
     });
     feuille.addEventListener('focusout', () => document.body.classList.remove('saisie'));
-    return { ouvre, quitte(){ if (feuille.contains(document.activeElement)) document.activeElement.blur(); $('cVue').classList.remove('grand'); if (E){ clearTimeout(garde); brouillon(); } } };
+    return { ouvre, prepareLien, oublieLien, quitte(){ if (feuille.contains(document.activeElement)) document.activeElement.blur(); $('cVue').classList.remove('grand'); if (E){ clearTimeout(garde); brouillon(); } } };
   })();
 
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', hideSheet));
   window.addEventListener('keydown', e => { if (e.key === 'Escape') hideSheet(); }, true);
   // dans une fenêtre ouverte, on laisse défiler le texte normalement
-  ['helpSheet', 'infoSheet', 'colSheet'].forEach(id => {
+  ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet'].forEach(id => {
     const el = document.getElementById(id);
     ['pointerdown', 'wheel'].forEach(n => el.addEventListener(n, e => e.stopPropagation()));
     el.addEventListener('scroll', () => el.classList.toggle('defile', el.scrollTop > 2), { passive: true });
@@ -2833,7 +3186,9 @@ const CartePerso = (() => {
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || reloading) return;
-      reloading = true; location.reload();
+      reloading = true;
+      const recharge = () => document.querySelector('#creerSheet.on') ? setTimeout(recharge, 500) : location.reload();   // pas au milieu d'une création
+      recharge();
     });
     let total = null, tries = 0;
     const check = async () => {
