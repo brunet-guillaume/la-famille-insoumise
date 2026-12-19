@@ -1,0 +1,65 @@
+# La Famille Insoumise
+
+Adaptation numérique **non officielle** du jeu des 7 familles de la France insoumise : 42 cartes holographiques à pencher du doigt, une main en éventail pour retrouver la bonne carte à table, et un mode hors-ligne pour les repas sans réseau.
+
+**Démo :** https://lfi.umebrunet.fr
+**Kit officiel, arguments à jour et version imprimable :** https://melenchon2027.fr/7familles
+
+> Projet bénévole, réalisé par un militant. Il n'est ni produit ni validé par la France insoumise.
+
+## Fonctionnalités
+
+- **Cartes holographiques en WebGL** : foil doré, holo arc-en-ciel, fond « cosmos brossé », pastille en glace craquelée, relief de l'encre et reflet, calculés par un shader à partir de masques propres à chaque carte.
+- **Main en éventail** façon tarot et Dock du Mac : on parcourt les cartes du doigt et on tape pour jouer une carte.
+- **Geste** : on penche la carte au doigt, on tape pour la retourner, on pince pour zoomer.
+- **Fenêtre i** : l'idée reçue et les arguments de la carte en grand.
+- **Ma collection** : on marque les cartes jouées. Une famille complète passe du doré à l'holo arc-en-ciel.
+- **Hors-ligne et installable** sur l'écran d'accueil (iPhone et Android). Les mises à jour se font toutes seules.
+
+Tout tient dans une seule page (`site/index.html`), sans framework ni étape de compilation.
+
+## Structure
+
+```
+site/          l'app telle qu'elle est publiée (GitHub Pages sert ce dossier)
+  index.html   page, styles, shader WebGL et logique du jeu
+  sw.js        service worker (mode hors-ligne et mises à jour)
+  cards/       cartes en haute définition + masques des effets
+  thumbs/      miniatures pour la main
+outils/
+  maj_contenu.py   régénère cartes, masques, textes et cache depuis le PDF du kit
+docker/        variante auto-hébergée (nginx), facultative
+```
+
+## Mettre à jour le contenu depuis un nouveau PDF du kit
+
+```sh
+# macOS
+brew install poppler
+pip3 install opencv-python numpy pillow
+
+python3 outils/maj_contenu.py chemin/vers/Kit_7_familles.pdf
+```
+
+Le script découpe les pages 4 à 45 (cartes) et 48 (dos), calcule les masques, extrait le nom, l'idée reçue et les arguments de chaque carte, puis met à jour `site/index.html` et la version du cache hors-ligne. Si la mise en page du kit change, ajuste les constantes en haut du script.
+
+Après une modification du code seulement :
+
+```sh
+python3 outils/maj_contenu.py --version
+```
+
+Sans cette étape, les apps déjà installées garderaient l'ancienne version en cache.
+
+## Publier
+
+Le workflow `.github/workflows/pages.yml` publie `site/` sur GitHub Pages à chaque push sur `main`. Dans **Settings → Pages**, choisis **Source : GitHub Actions**.
+
+Pour un domaine personnalisé, modifie `site/CNAME`, ajoute un enregistrement DNS `CNAME` vers `<utilisateur>.github.io`, puis renseigne le domaine dans **Settings → Pages**. Pour la variante auto-hébergée, voir `docker/`.
+
+## Droits
+
+- **Code** (HTML, CSS, JavaScript, shaders, scripts) : licence MIT, voir `LICENSE`.
+- **Contenu du jeu** (illustrations, textes des cartes, logos, visuels) : © La France insoumise. Il est repris ici d'après le kit « 7 familles », diffusé par le mouvement pour être partagé, et n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
+
+La France insoumise est libre de reprendre, modifier ou héberger ce projet.
