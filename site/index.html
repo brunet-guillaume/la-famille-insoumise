@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="LFI">
-<meta name="theme-color" content="#0b0f0d">
+<meta name="theme-color" content="#38026f">
 <meta name="description" content="Le jeu des 7 familles pour répondre aux idées reçues pendant les fêtes. Adaptation non officielle du kit de la France insoumise.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lfi.umebrunet.fr/">
@@ -24,13 +24,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Démo d'une carte à jouer holographique en WebGL. On fait pencher la carte au doigt ou au gyroscope et des reflets arc-en-ciel, des paillettes et un fond à motifs (étoiles, métal brossé, cosmos ou les deux) bougent avec l'angle, comme une carte Pokémon holo. Un tap retourne la carte pour voir son dos, et toutes les cartes sont en main en bas de l'écran, en éventail, et grossissent comme le Dock du Mac au survol ; un tap envoie la carte au centre. Des boutons activent ou coupent chaque calque, et des curseurs règlent le brossage, l'épaisseur et l'inclinaison.">
 <style>
-  :root { color-scheme: dark; }
+  /* couleurs de la charte : violet #4C0297 et rouge #D1271C, sur un fond presque noir */
+  :root { color-scheme: dark; --fond: #0c0414; --haut: #38026f; --fenetre: #16091f; --texte: #f4eff9; --lien: #c9a6ff; --ombre: 10,2,18; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
+  html { background: var(--haut); }   /* Safari prolonge cette couleur derrière sa barre d'état */
   body {
     background:
-      radial-gradient(120% 80% at 50% 0%, #1d2a22 0%, #0b0f0d 55%, #050706 100%);
-    color: #e8efe9;
+      radial-gradient(130% 62% at 50% -8%, #4C0297 0%, rgba(76,2,151,.45) 45%, rgba(76,2,151,0) 100%),
+      radial-gradient(130% 46% at 50% 108%, rgba(209,39,28,.75) 0%, rgba(209,39,28,.28) 50%, rgba(209,39,28,0) 100%),
+      linear-gradient(var(--fond), var(--fond)) var(--haut);   /* la couleur unie, cachée sous le dégradé, est celle que Safari reprend autour de la page */
+    color: var(--texte);
     font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     overflow: hidden;
     touch-action: none;
@@ -55,7 +59,7 @@
   #cardLayer { z-index: 2; }
   #ghostLayer { z-index: 3; pointer-events: none; }
   .ghost { position: absolute; inset: 0; border-radius: 4.2% / 3%; background: center / 100% 100% no-repeat;
-           box-shadow: 0 18px 40px rgba(0,0,0,.45); will-change: transform, opacity; }
+           box-shadow: 0 14px 44px rgba(var(--ombre),.22); will-change: transform, opacity; }
   .ghost[hidden] { display: block; visibility: hidden; }   /* reste chargée en mémoire pour apparaître sans délai */
   .card-wrap {
     position: absolute; inset: 0;
@@ -73,8 +77,8 @@
   .shadow {
     position: absolute; inset: 6% 4% -2% 4%;
     border-radius: 6%;
-    background: rgba(0,0,0,.75);
-    filter: blur(28px);
+    background: rgba(var(--ombre),.36);
+    filter: blur(42px);
     transform: translateZ(-40px);
     will-change: transform, opacity;
   }
@@ -103,8 +107,8 @@
     position: absolute; left: 0; top: 70px;
     width: var(--tw); height: var(--th);
     border-radius: 7% / 5%;
-    background: #222 center / 100% 100% no-repeat;
-    box-shadow: 0 -2px 10px rgba(0,0,0,.45), 0 0 0 .5px rgba(0,0,0,.4);
+    background: #3a0c16 center / 100% 100% no-repeat;   /* Safari 26 reprend cette couleur pour sa barre du bas */
+    box-shadow: 0 0 16px rgba(var(--ombre),.06), 0 0 0 .5px rgba(var(--ombre),.18);   /* très léger : les ombres des 42 cartes s'additionnent */
     transform-origin: 50% 100%;
     will-change: transform;
     pointer-events: auto;
@@ -114,7 +118,7 @@
   .tip {
     position: fixed; left: 0; z-index: 8; pointer-events: none;
     padding: 5px 10px; border-radius: 10px; white-space: nowrap; text-align: center;
-    background: rgba(14,18,16,.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    background: rgba(18,6,28,.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255,255,255,.12);
     opacity: 0; transition: opacity .15s;
   }
@@ -132,12 +136,12 @@
   }
   .chip[aria-pressed="false"] { opacity: .45; }
   .chip.accent { background: linear-gradient(90deg,#ff6ad5,#c774e8,#8795e8,#94d0ff,#9bffb5); color:#111; border:0; font-weight:600; }
-  .chip.accent2 { background: #e8efe9; color: #111; border: 0; font-weight: 600; }
+  .chip.accent2 { background: var(--texte); color: #111; border: 0; font-weight: 600; }
   .panel {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
     max-height: 58vh; overflow-y: auto;
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-    background: rgba(14,18,16,.88);
+    background: rgba(18,6,28,.88);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-top: 1px solid rgba(255,255,255,.12);
     border-radius: 18px 18px 0 0;
@@ -154,12 +158,12 @@
     position: fixed; z-index: 6; top: calc(max(env(safe-area-inset-top), 20px) + 20px);
     width: 40px; height: 40px; border-radius: 50%; padding: 0;   /* iOS 18 ajoute sinon une marge qui décentre l'icône */
     display: grid; place-items: center;
-    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #e8efe9;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: var(--texte);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     font: 700 19px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; cursor: pointer;
     transition: opacity .25s;
   }
-  .tbtn:focus-visible { outline: 2px solid #9bffb5; outline-offset: 2px; }
+  .tbtn:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; }
   #helpBtn { left: calc(env(safe-area-inset-left) + 16px); }
   #infoBtn { right: calc(env(safe-area-inset-right) + 16px); font-family: Georgia, "Times New Roman", serif; font-style: italic; }
   /* flèches carte précédente / suivante, de part et d'autre de la grande carte */
@@ -186,7 +190,7 @@
     background: #1fbf5a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat;
     box-shadow: 0 1px 4px rgba(0,0,0,.5);
   }
-  /* famille complète : bordure arc-en-ciel qui tourne, avec une lueur aux mêmes couleurs */
+  /* famille complète : bordure arc-en-ciel qui tourne, avec une lueur violette */
   @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   .hand i.rare::before {
     content: ""; position: absolute; inset: -1.25px; padding: 2.5px;
@@ -200,8 +204,8 @@
     pointer-events: none;
   }
   @keyframes rareSpin { to { --ang: 360deg; } }
-  /* lueur fixe (une ombre simple coûte bien moins qu'un filtre animé) */
-  .hand i.rare { box-shadow: 0 0 6px rgba(255,106,213,.55), 0 -2px 10px rgba(148,208,255,.45); }
+  /* lueur fixe au violet de la charte (une ombre simple coûte bien moins qu'un filtre animé) */
+  .hand i.rare { box-shadow: 0 0 14px rgba(76,2,151,.48); }
   @media (prefers-reduced-motion: reduce) { .hand i.rare::before { animation: none; } }
   /* bouton « j'ai joué cette carte » */
   .playbtn {
@@ -214,7 +218,7 @@
   .playq {
     position: fixed; left: 50%; z-index: 4; transform: translateX(-50%); white-space: nowrap;
     display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; cursor: pointer;
-    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #e8efe9;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: var(--texte);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     font: 650 14px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; transition: background .2s, opacity .25s;
   }
@@ -244,7 +248,7 @@
     font: 650 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
   .install .fermer { flex: none; width: 34px; height: 34px; display: grid; place-items: center; opacity: .6; }
-  .install button:focus-visible { outline: 2px solid #9bffb5; outline-offset: 2px; border-radius: 10px; }
+  .install button:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; border-radius: 10px; }
   /* petit écran : barre plus basse, et elle prend la place de la ligne d'état sous le titre, pour garder une carte lisible */
   @media (max-height: 620px) {
     .install { padding-block: 2px; } .install img { width: 28px; height: 28px; }
@@ -271,13 +275,27 @@
   .toast {
     position: fixed; left: 50%; top: 42%; z-index: 30; transform: translate(-50%, -50%) scale(.9);
     padding: 16px 22px; border-radius: 18px; text-align: center; width: max-content; min-width: 240px; max-width: min(86vw, 360px);
-    background: rgba(18,23,20,.92); border: 1px solid rgba(243,201,94,.55); box-shadow: 0 10px 40px rgba(0,0,0,.6);
+    background: rgba(22,9,31,.92); border: 1px solid rgba(243,201,94,.55); box-shadow: 0 10px 40px rgba(0,0,0,.6);
     opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
   }
   .toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .toast b { display: block; font-size: 19px; margin-bottom: 4px; color: #f3c95e; }
   .toast span { font-size: 14px; opacity: .85; }
   #confetti { position: fixed; inset: 0; z-index: 29; pointer-events: none; }
+  /* téléphone couché : l'app se joue en portrait. Android bloque la rotation de l'app installée (manifest), mais pas Safari sur iPhone */
+  .tourne { display: none; }
+  @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .tourne {
+      position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      background: radial-gradient(90% 120% at 50% -10%, #4C0297 0%, rgba(76,2,151,0) 100%), radial-gradient(90% 90% at 50% 115%, rgba(209,39,28,.7) 0%, rgba(209,39,28,0) 100%), var(--fond);
+      text-align: center; touch-action: none;
+    }
+    .tourne svg { margin-bottom: 14px; animation: tourne 2.8s cubic-bezier(.5,0,.2,1) infinite; }
+    .tourne b { font-size: 19px; font-weight: 700; }
+    .tourne span { opacity: .7; }
+  }
+  @keyframes tourne { 0%, 20% { transform: rotate(90deg); } 55%, 100% { transform: rotate(0); } }
+  @media (prefers-reduced-motion: reduce) { .tourne svg { animation: none; } }
   /* fenêtres d'aide et d'infos */
   .sheet-bg {
     position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55);
@@ -288,7 +306,7 @@
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
     max-height: calc(100% - max(env(safe-area-inset-top), 20px) - 24px);
     overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
-    background: #121714; color: #e8efe9;
+    background: var(--fenetre); color: var(--texte);
     border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255,255,255,.12);
     padding: 0 22px calc(28px + env(safe-area-inset-bottom));
     transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
@@ -297,7 +315,7 @@
   }
   .sheet.on { transform: none; }
   .sheet header {
-    position: sticky; top: 0; z-index: 1; background: #121714; margin: 0 -22px; padding: 16px 22px 10px;
+    position: sticky; top: 0; z-index: 1; background: var(--fenetre); margin: 0 -22px; padding: 16px 22px 10px;
     display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
     border-bottom: 1px solid transparent; transition: border-color .2s;
   }
@@ -319,7 +337,7 @@
   .sheet ol, .sheet ul.plain { padding-left: 22px; margin: 6px 0; }
   .sheet li + li { margin-top: 6px; }
   .sheet b { font-weight: 650; }
-  .sheet a { color: #9bffb5; }
+  .sheet a { color: var(--lien); }
   .sheet .kit { font-size: 14px; opacity: .7; margin-top: 14px; }
   /* signalement d'une mise à jour du kit : ouvre un mail, l'adresse à côté se copie d'un tap */
   .sheet .signal { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; }
@@ -340,7 +358,7 @@
   .panel label { display: block; padding: 5px 0; }
   .panel label span { display: flex; justify-content: space-between; font-size: 13px; }
   .panel label b { font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: #9bffb5; }
+  input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--lien); }
   @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
   .hint {
     position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0;
@@ -429,6 +447,10 @@
 </section>
 <div class="toast" id="toast"><b></b><span></span></div>
 <canvas id="confetti"></canvas>
+<div class="tourne" id="tourne" role="status">
+  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M28 51.5h8"/></svg>
+  <b>Tourne ton téléphone</b><span>Les cartes se jouent en portrait.</span>
+</div>
 <div class="tip" id="tip"><b></b><span></span></div>
 
 <div class="panel" id="panel">
@@ -1419,6 +1441,11 @@ void main(){
   }
   placeNav(); window.addEventListener('resize', placeNav); requestAnimationFrame(placeNav);
   document.fonts && document.fonts.ready.then(placeNav);
+  // au retour en portrait, iOS ne donne les bonnes dimensions qu'après son animation : on replace tout plusieurs fois
+  matchMedia('(orientation: portrait)').addEventListener('change', () => {
+    gyroBase = null;   // l'inclinaison de référence n'est plus la même
+    [0, 150, 450, 900].forEach(ms => setTimeout(() => { scrollTo(0, 0); layoutHand(); placeNav(); }, ms));
+  });
   [200, 600, 1500].forEach(ms => setTimeout(placeNav, ms));
   document.getElementById('infoBtn').addEventListener('click', () => showSheet('infoSheet'));
   sheetBg.addEventListener('click', hideSheet);
