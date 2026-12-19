@@ -28,6 +28,9 @@
   :root { color-scheme: dark; --fond: #0c0414; --haut: #38026f; --fenetre: #16091f; --texte: #f4eff9; --lien: #c9a6ff; --ombre: 10,2,18; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
+  /* app installée sur iPhone : après une rotation, iOS passe la page sous l'heure mais laisse un vide de la même hauteur en bas.
+     Une page aussi haute que l'écran l'oblige à se recaler ; partout ailleurs, la marge du haut est nulle et rien ne change */
+  html { height: min(100vh, calc(100% + env(safe-area-inset-top))); }
   html { background: var(--haut); }   /* Safari prolonge cette couleur derrière sa barre d'état */
   body {
     background:
@@ -97,9 +100,9 @@
   .layers { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
   /* main de cartes en éventail, grossissement façon Dock */
   .hand {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;   /* au-dessus du bouton « carte jouée » */
+    position: fixed; left: 0; right: 0; z-index: 5;   /* au-dessus du bouton « carte jouée » */
+    bottom: env(safe-area-inset-bottom);   /* au-dessus de la barre d'accueil de l'iPhone : y glisser le doigt change d'app */
     pointer-events: none;   /* seules les cartes captent le doigt, pas la zone vide au-dessus */
-    /* pas de marge de sécurité ici : le bas des cartes passe sous la barre d'accueil, comme dans Safari */
     height: calc(var(--th) * 0.78 + 70px);
     touch-action: none;
   }
@@ -308,7 +311,7 @@
     overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
     background: var(--fenetre); color: var(--texte);
     border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255,255,255,.12);
-    padding: 0 22px calc(28px + env(safe-area-inset-bottom));
+    padding: 0 22px;
     transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
     user-select: text; -webkit-user-select: text;
     max-width: 640px; margin: 0 auto;
@@ -320,6 +323,11 @@
     border-bottom: 1px solid transparent; transition: border-color .2s;
   }
   .sheet.defile header { border-color: rgba(255,255,255,.14); }   /* le contenu passe sous le titre */
+  /* marge du bas toujours visible : le texte s'efface avant le bord de l'écran et la barre d'accueil */
+  .sheet::after {
+    content: ""; display: block; position: sticky; bottom: 0; margin: 0 -22px; pointer-events: none;
+    height: calc(40px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(22,9,31,0), var(--fenetre) 28px);
+  }
   .sheet .x {
     flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
     background: rgba(255,255,255,.1); color: inherit; padding: 0;
@@ -1442,10 +1450,12 @@ void main(){
   placeNav(); window.addEventListener('resize', placeNav); requestAnimationFrame(placeNav);
   document.fonts && document.fonts.ready.then(placeNav);
   // au retour en portrait, iOS ne donne les bonnes dimensions qu'après son animation : on replace tout plusieurs fois
+  const replacer = () => { scrollTo(0, 0); layoutHand(); placeNav(); };
   matchMedia('(orientation: portrait)').addEventListener('change', () => {
     gyroBase = null;   // l'inclinaison de référence n'est plus la même
-    [0, 150, 450, 900].forEach(ms => setTimeout(() => { scrollTo(0, 0); layoutHand(); placeNav(); }, ms));
+    [0, 150, 450, 900].forEach(ms => setTimeout(replacer, ms));
   });
+  window.visualViewport?.addEventListener('resize', replacer);   // iOS se recale parfois sans prévenir la fenêtre
   [200, 600, 1500].forEach(ms => setTimeout(placeNav, ms));
   document.getElementById('infoBtn').addEventListener('click', () => showSheet('infoSheet'));
   sheetBg.addEventListener('click', hideSheet);
