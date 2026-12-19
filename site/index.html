@@ -223,6 +223,37 @@
   .playq.on { border: 1.5px solid var(--fc); }
   .playq.on svg { opacity: 1; color: var(--fc); }
   body.zoomed .playq { opacity: 0; pointer-events: none; }
+  /* barre « Installer l'app », entre le titre et la carte (layoutCard lui fait de la place) */
+  .install {
+    position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto; width: min(100% - 24px, 400px);
+    display: flex; align-items: center; gap: 10px; padding: 7px 6px 7px 8px; border-radius: 16px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: opacity .3s, transform .3s;
+  }
+  .install[hidden] { display: none; }
+  .install.off, body.zoomed .install { opacity: 0; pointer-events: none; }
+  .install.off { transform: translateY(-6px); }
+  .install img { flex: none; width: 34px; height: 34px; border-radius: 8px; }
+  .install button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+  .install .txt { flex: 1; min-width: 0; text-align: left; font: 650 14px/1.25 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  .install .txt span { display: block; font-size: 12px; font-weight: 500; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .install.etapes .txt span { font-size: 13px; opacity: .75; }
+  .install .go {
+    flex: none; padding: 9px 14px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+    font: 650 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  .install .fermer { flex: none; width: 34px; height: 34px; display: grid; place-items: center; opacity: .6; }
+  .install button:focus-visible { outline: 2px solid #9bffb5; outline-offset: 2px; border-radius: 10px; }
+  /* petit écran : barre plus basse, et elle prend la place de la ligne d'état sous le titre, pour garder une carte lisible */
+  @media (max-height: 620px) {
+    .install { padding-block: 2px; } .install img { width: 28px; height: 28px; }
+    .info:has(+ .install:not([hidden], .off)) small { display: none; }
+  }
+  /* quand la barre arrive ou s'en va, la carte et ses boutons glissent au lieu de sauter */
+  body.glisse .scene { transition: width .35s, top .35s, margin-left .35s; }
+  body.glisse .nav, body.glisse .playq { transition: top .35s, opacity .25s; }
+  @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse .playq { transition: none; } }
   /* écran Ma collection */
   .fams { list-style: none; padding: 0; margin: 10px 0 0; }
   .fams li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.08); }
@@ -319,6 +350,12 @@
 </head>
 <body>
 <div class="info"><b id="cName">…</b><span id="cFam"></span><button class="prog" id="colBtn" aria-label="Ma collection"><i id="progDots"></i><span id="progTxt">0 / 7</span></button><small id="hint">Penche la carte au doigt · tape pour la retourner</small></div>
+<div class="install" id="install" role="region" aria-label="Installer l'app" hidden>
+  <img src="icon-192.png?v=2" alt="">
+  <button class="txt" id="installTxt">Installer l'app<span id="installSub">Plein écran, même sans réseau</span></button>
+  <button class="go" id="installGo">Installer</button>
+  <button class="fermer" id="installX" aria-label="Ne plus proposer l'installation"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
 <div class="stage" id="stage">
   <div class="scene" id="scene">
     <div class="layer" id="cardLayer">
@@ -351,14 +388,14 @@
     <li><b>Ma collection</b> : la pastille sous le titre. Marque les cartes jouées avec le bouton sous la grande carte ; une famille complète passe en version holographique arc-en-ciel.</li>
     <li><b>Lire le texte en grand</b> : le bouton <b>i</b> en haut à droite affiche les arguments de la carte au centre.</li>
   </ul>
-  <h3>Installer l'app sur iPhone</h3>
+  <h3 id="aideIphone">Installer l'app sur iPhone</h3>
   <ol>
     <li>Ouvre la page dans <b>Safari</b>.</li>
     <li>Touche le bouton <b>☰</b> à gauche de l'adresse, puis <b>Partager</b>. Selon la version d'iOS, le bouton <b>Partager</b> (carré avec une flèche) peut aussi être directement en bas de l'écran.</li>
     <li>Fais défiler la liste et choisis <b>+ Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
     <li>Ouvre l'app depuis son icône et attends « ✓ Disponible hors-ligne » sous le titre.</li>
   </ol>
-  <h3>Installer l'app sur Android</h3>
+  <h3 id="aideAndroid">Installer l'app sur Android</h3>
   <ol>
     <li>Ouvre la page dans <b>Chrome</b>.</li>
     <li>Touche le menu <b>⋮</b> en haut à droite.</li>
@@ -1293,25 +1330,89 @@ void main(){
   document.getElementById('nextBtn').addEventListener('click', () => go(1));
   // les flèches suivent le centre vertical de la grande carte
   const navs = [document.getElementById('prevBtn'), document.getElementById('nextBtn')];
-  // place la grande carte entre le bas du bloc du haut et le bouton « carte jouée » au-dessus de la main
+  // place la grande carte entre le bas du bloc du haut (ou de la barre d'installation) et le bouton « carte jouée » au-dessus de la main
   function layoutCard(){
     const info = document.querySelector('.info').getBoundingClientRect();
+    let top = info.bottom + 18;
+    if (!barre.hidden && !barre.classList.contains('off')){
+      barre.style.top = (info.bottom + 10) + 'px';
+      top = info.bottom + 10 + barre.offsetHeight + 14;
+    }
     const handTop = handEl.getBoundingClientRect().top + 70 - H.th * 0.3;
-    const top = info.bottom + 18;
     const bottom = handTop - 36 - 2 * 16;   // place du bouton, avec une marge au-dessus et en dessous
     const h = Math.max(160, bottom - top);
     const w = Math.min(innerWidth * 0.82, 380, h / 1.4094);
+    const haut = top + (h - w * 1.4094) / 2;
     scene.style.setProperty('--w', w + 'px');
-    scene.style.top = (top + (h - w * 1.4094) / 2) + 'px';
+    scene.style.top = haut + 'px';
+    return { haut, bas: haut + w * 1749 / 1241, handTop };   // calculé et non mesuré : la carte est peut-être en train de glisser
   }
   function placeNav(){
-    layoutCard();
-    const r = scene.getBoundingClientRect(); navs.forEach(b => b.style.top = (r.top + r.height / 2) + 'px');
+    const { haut, bas, handTop } = layoutCard();
+    navs.forEach(b => b.style.top = (haut + bas) / 2 + 'px');
     // centré entre le bas de la carte et le haut de la main (carte jouée levée comprise), jamais collé à la carte
     const pq = document.getElementById('playQuick');
-    const handTop = handEl.getBoundingClientRect().top + 70 - H.th * 0.3;
     const bh = pq.offsetHeight || 36;
-    pq.style.top = Math.max(r.bottom + 16, (r.bottom + handTop) / 2 - bh / 2) + 'px';
+    pq.style.top = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2) + 'px';
+  }
+
+  // ---------- barre « Installer l'app » ----------
+  // Seulement dans un navigateur qui sait installer l'app, jamais dans l'app installée, et plus jamais après la croix.
+  const barre = document.getElementById('install');
+  {
+    const installee = navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+    let refusee = installee || store.get('lfi-install', '') === 'non';
+    let invite = null, minuteur = 0;   // invite : la vraie fenêtre d'installation, fournie par Chrome
+    const glisser = () => {
+      document.body.classList.add('glisse');
+      clearTimeout(minuteur); minuteur = setTimeout(() => document.body.classList.remove('glisse'), 400);
+      placeNav();
+    };
+    const montrer = () => {
+      barre.classList.add('off'); barre.hidden = false;
+      barre.style.top = (document.querySelector('.info').getBoundingClientRect().bottom + 10) + 'px';
+      barre.offsetHeight;   // force le point de départ de l'animation
+      barre.classList.remove('off'); glisser();
+    };
+    const cacher = () => {
+      if (barre.hidden) return;
+      barre.classList.add('off'); glisser();
+      setTimeout(() => { barre.hidden = true; }, 350);
+    };
+    const ouvrirAide = id => {
+      showSheet('helpSheet');
+      const aide = document.getElementById('helpSheet');
+      aide.scrollTop = document.getElementById(id).offsetTop - aide.querySelector('header').offsetHeight - 10;
+    };
+
+    // Chrome, Edge, Android : le navigateur prévient quand l'installation est possible
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      if (refusee) return;
+      invite = e; montrer();
+    });
+    window.addEventListener('appinstalled', () => { refusee = true; cacher(); });
+    const installer = async () => {
+      if (!invite) return;
+      const i = invite; invite = null;   // ne peut servir qu'une fois
+      i.prompt();
+      await i.userChoice;
+      refusee = true; cacher();          // acceptée ou non, on n'insiste pas pendant cette visite
+    };
+
+    // iPhone et iPad : aucune API, on montre les étapes. Les navigateurs intégrés (Instagram, Facebook…) ne savent pas installer.
+    const ua = navigator.userAgent, iPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const ios = iPad || /iPhone|iPod/.test(ua);
+    if (ios){
+      const autre = /CriOS|FxiOS|EdgiOS/.test(ua);   // Chrome, Firefox, Edge : le bouton Partager est directement visible
+      document.getElementById('installGo').hidden = true; barre.classList.add('etapes');
+      document.getElementById('installSub').textContent = (autre || iPad ? '' : '☰ › ') + 'Partager › + Sur l\'écran d\'accueil';
+      document.getElementById('installTxt').setAttribute('aria-label', 'Installer l\'app : voir les étapes');
+      if (!refusee && /Safari\//.test(ua) && !/FBAN|FBAV|Instagram|GSA\//.test(ua)) barre.hidden = false;   // dès le départ : la carte ne bouge pas
+    }
+    document.getElementById('installTxt').addEventListener('click', () => ios ? ouvrirAide('aideIphone') : installer());
+    document.getElementById('installGo').addEventListener('click', installer);
+    document.getElementById('installX').addEventListener('click', () => { refusee = true; store.set('lfi-install', 'non'); cacher(); });
   }
   placeNav(); window.addEventListener('resize', placeNav); requestAnimationFrame(placeNav);
   document.fonts && document.fonts.ready.then(placeNav);
