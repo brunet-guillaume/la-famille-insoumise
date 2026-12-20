@@ -1,6 +1,6 @@
 {
   "name": "Jeu des 7 Familles Insoumises",
-  "short_name": "Jeu des 7 Familles Insoumises",
+  "short_name": "7 Familles",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

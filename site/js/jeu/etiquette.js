@@ -2,7 +2,7 @@
 
 import { CARTES } from '../donnees/cartes.js';
 import { $, mainEl } from '../noyau/dom.js';
-import { eventail, plusProche } from './eventail.js';
+import { decaleAuBord, eventail, plusProche } from './eventail.js';
 import { sousTitre } from './titre.js';
 
 const etiquette = $('tip');
@@ -45,7 +45,8 @@ export function placeEtiquette(dt) {
   if (!etiquette.classList.contains('on') || carte < 0) return;
   const place = eventail.places[carte];
   const marge = largeur / 2 + 8;
-  const versX = Math.max(marge, Math.min(innerWidth - marge, place.x + eventail.largeur / 2));
+  const centre = place.x + decaleAuBord(place.x) + eventail.largeur / 2;
+  const versX = Math.max(marge, Math.min(innerWidth - marge, centre));
   const haut = mainEl.getBoundingClientRect().top + 70 + place.y;
   const versY = haut - eventail.hauteur * (0.54 + 0.3 * eventail.sorties[carte]) - 8;
   if (x == null) {
