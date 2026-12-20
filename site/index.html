@@ -763,7 +763,7 @@
   <label class="bascule"><span>Effets allégés<small>Si l'app rame : la carte est un peu moins nette, mais plus fluide.</small></span><input type="checkbox" role="switch" id="rLeger"></label>
   <label class="bascule"><span>Moins d'animations<small id="rCalmeNote"></small></span><input type="checkbox" role="switch" id="rCalme"></label>
   <h3>Sauvegarde</h3>
-  <p style="margin-top:0">Un fichier avec tes cartes perso, ta collection et tes réglages. Garde-le pour changer de téléphone ou réinstaller l'app.</p>
+  <p class="note" style="margin:0 0 14px">Un fichier avec tes cartes perso, ta collection et tes réglages. Garde-le pour changer de téléphone ou réinstaller l'app.</p>
   <div class="deux"><button type="button" class="bouton" id="sauveBtn"><i class="anneau"></i><span>Sauvegarder</span></button><button type="button" class="bouton" id="restaureBtn"><i class="anneau"></i><span>Restaurer</span></button></div>
   <input type="file" id="restaureFichier" accept=".json,application/json" hidden>
   <p class="note" id="sauveNote" role="status"></p>
@@ -2827,21 +2827,44 @@ const Vitrine = (() => {
     }
     function familles(){
       const C = teintes(); feuille.style.setProperty('--fc', C.moyen);
-      $('cFamNom').textContent = E.famille === 'perso' ? '' : FAMS[E.famille]; $('cFamNom').hidden = E.famille === 'perso';
-      $('cFamPerso').hidden = E.famille !== 'perso';
+      $('cFamNom').textContent = E.famille === 'perso' ? E.famNom : FAMS[E.famille]; $('cFamNom').hidden = invente;
+      $('cFamPerso').hidden = !invente;
       choix($('cEncres'), ENCRES, (b, [k, n]) => { b.style.setProperty('--c', CartePerso.encre(C, k)); b.setAttribute('aria-label', n); if (k === 'noir' || k === 'fonce') b.style.outline = '1px solid rgba(255,255,255,.3)'; }, () => ENCRES.find(e => e[0] === encre), v => { encre = v[0]; });
       if (feuille.classList.contains('prepare')) return;
       if (photo){ restyle(); vignettes(); } else planche();
     }
+    // familles inventées pour les autres cartes : une pastille chacune, comme les 7 du jeu ; le + en invente une nouvelle
+    const clef = nom => nom.trim().toLowerCase();
+    let invente = false, libre = null, depart = null;   // libre : ce qui est écrit sous le +, gardé si on passe sur une autre famille
+    const inventees = () => { const l = new Map(); for (const c of CARDS.slice(NB)) if (typeof c.g === 'string' && c.id !== E.id && !l.has(c.g)) l.set(c.g, { g: c.g, nom: c.f, couleur: c.couleur }); return [...l.values()]; };
+    const famE = () => E.famille === 'perso' ? clef(E.famNom) : E.famille;
+    // le numéro qui suit dans la famille, tant qu'on n'en a pas choisi un ; une carte déjà enregistrée garde le sien dans sa famille
+    function numero(){
+      if (E.numChoisi) return;
+      const g = famE(), l = CARDS.map((_, i) => i).filter(i => groupe(i) === g && CARDS[i].id !== E.id).map(i => TEXTS[i].num);
+      E.num = depart && depart.g === g ? depart.num : Math.min(99, Math.max(0, ...l) + 1); $('cNum').value = E.num;
+    }
     function montreFamilles(){
-      choix($('cFams'), [0, 1, 2, 3, 4, 5, 6, 'perso'], (b, f) => {
+      const l = inventees(), connue = l.find(f => f.g === clef(E.famNom));
+      invente = E.famille === 'perso' && !connue;
+      libre = E.famNom && !connue ? { famNom: E.famNom, famCouleur: E.famCouleur } : { famNom: '', famCouleur: COULEURS.find(c => !l.some(f => f.couleur === c)) || COULEURS[0] };
+      choix($('cFams'), [0, 1, 2, 3, 4, 5, 6, ...l, 'perso'], (b, f) => {
         if (f === 'perso'){ b.className = 'autre'; b.setAttribute('aria-label', 'Inventer une famille'); b.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'; }
-        else { b.style.setProperty('--c', CartePerso.COULEURS[f].moyen); b.setAttribute('aria-label', FAMS[f]); }
-      }, () => E.famille, f => { E.famille = f; familles(); maj(); });
-      const libre = !COULEURS.includes(E.famCouleur);
+        else { b.style.setProperty('--c', (f.g ? CartePerso.nuances(f.couleur) : CartePerso.COULEURS[f]).moyen); b.setAttribute('aria-label', f.g ? f.nom : FAMS[f]); }
+      }, () => E.famille !== 'perso' ? E.famille : connue || 'perso', f => {
+        if (invente) libre = { famNom: E.famNom, famCouleur: E.famCouleur };
+        invente = f === 'perso';
+        if (typeof f === 'number') E.famille = f;
+        else { E.famille = 'perso'; Object.assign(E, invente ? libre : { famNom: f.nom, famCouleur: f.couleur }); $('cFamTxt').value = E.famNom; couleurs(); }
+        familles(); numero(); maj();
+      });
+      couleurs();
+    }
+    function couleurs(){
+      const autre = !COULEURS.includes(E.famCouleur);
       choix($('cCouleurs'), COULEURS, (b, c) => { b.style.setProperty('--c', c); b.setAttribute('aria-label', 'Couleur ' + c); }, () => E.famCouleur, c => { E.famCouleur = c; familles(); maj(); });
       const l = document.createElement('label'), i = document.createElement('input');
-      l.className = 'libre'; l.setAttribute('role', 'radio'); l.setAttribute('aria-checked', libre); i.type = 'color'; i.value = E.famCouleur; i.setAttribute('aria-label', 'Une autre couleur');
+      l.className = 'libre'; l.setAttribute('role', 'radio'); l.setAttribute('aria-checked', autre); i.type = 'color'; i.value = E.famCouleur; i.setAttribute('aria-label', 'Une autre couleur');
       i.addEventListener('input', () => { E.famCouleur = i.value; [...$('cCouleurs').children].forEach(q => q.setAttribute('aria-checked', q === l)); familles(); maj(); });
       l.append(i); $('cCouleurs').append(l);
     }
@@ -2899,10 +2922,10 @@ const Vitrine = (() => {
     $('cForm').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches(CHAMPS)){ e.preventDefault(); entree(e.target); } });
     // certains claviers Android n'envoient pas la touche, seulement le retour à la ligne
     $('cForm').addEventListener('beforeinput', e => { if (/^insert(LineBreak|Paragraph)$/.test(e.inputType) && e.target.matches('textarea')){ e.preventDefault(); entree(e.target); } });
-    for (const [id, cle] of [['cNom', 'nom'], ['cIdee', 'idee'], ['cFamTxt', 'famNom']]) $(id).addEventListener('input', e => { E[cle] = e.target.value; if (id === 'cIdee') ajuste(e.target); maj(); suivre(); });
-    $('cNum').addEventListener('input', e => { E.num = Math.min(99, Math.max(0, parseInt(e.target.value, 10) || 0)); maj(); });
+    for (const [id, cle] of [['cNom', 'nom'], ['cIdee', 'idee'], ['cFamTxt', 'famNom']]) $(id).addEventListener('input', e => { E[cle] = e.target.value; if (id === 'cIdee') ajuste(e.target); if (id === 'cFamTxt') numero(); maj(); suivre(); });
+    $('cNum').addEventListener('input', e => { E.num = Math.min(99, Math.max(0, parseInt(e.target.value, 10) || 0)); E.numChoisi = !!E.num; maj(); });
     $('cNum').addEventListener('focus', e => setTimeout(() => e.target.select()));   // taper remplace le numéro
-    $('cNum').addEventListener('blur', e => { E.num ||= 1; e.target.value = E.num; });
+    $('cNum').addEventListener('blur', () => { if (E && !E.num){ numero(); maj(); } });   // laissé vide : le numéro qui suit revient
 
     // ----- le cadre : photo ou aplat, puis le dessin -----
     const pl = $('cPlanche'); let trace = null, image = 0, uni = null, vif = null;
@@ -3064,10 +3087,10 @@ const Vitrine = (() => {
       sansPolice = false;
       const [c] = await Promise.all([perso.lit(id || 'brouillon').catch(() => null), CartePerso.charge().catch(() => { sansPolice = true; })]);
       E = c || vierge(); delete E.image; delete E.masque; delete E.mini;
-      calques(E.illus);
+      calques(E.illus); depart = id ? { g: famE(), num: E.num } : null;
       if (E.illus.photo) try { photo = { photo: await ouvrePhoto(E.illus.photo) }; } catch (e) { E.illus.photo = null; }
       $('creerTitle').textContent = id ? 'Modifier ta carte' : 'Crée ta carte';
-      $('cNom').value = E.nom; $('cNum').value = E.num; $('cIdee').value = E.idee; $('cFamTxt').value = E.famNom;
+      numero(); $('cNom').value = E.nom; $('cNum').value = E.num; $('cIdee').value = E.idee; $('cFamTxt').value = E.famNom;
       choix($('cTailles'), TAILLES, (b, t) => { b.className = 'outil'; b.setAttribute('aria-label', { 6: 'Fin', 13: 'Moyen', 28: 'Épais' }[t]); const i = document.createElement('i'); i.style.width = i.style.height = 4 + t * .5 + 'px'; b.append(i); }, () => taille, t => { taille = t; });
       choix($('cStyles'), STYLES, (b, [, n]) => { b.append(document.createElement('canvas'), n); }, () => STYLES.find(s => s[0] === E.illus.style), s => { E.illus.style = s[0]; restyle(); });
       montreFamilles(); familles(); args(); ajuste($('cIdee')); bouge = false; onglet(E.illus.mode);
@@ -3103,7 +3126,9 @@ const Vitrine = (() => {
       await compression;
       const nouvelle = E.id === 'brouillon';
       try {
-        const id = nouvelle ? 'c' + Date.now().toString(36) : E.id;
+        const id = nouvelle ? 'c' + Date.now().toString(36) : E.id, meme = E.famille === 'perso' && inventees().find(f => f.g === clef(E.famNom));
+        if (meme) Object.assign(E, { famNom: meme.nom, famCouleur: meme.couleur });   // nom d'une famille qui existe déjà : mêmes lettres, même couleur
+        delete E.numChoisi;
         await range({ ...E, nom: E.nom.trim(), idee: E.idee.trim(), famNom: E.famNom.trim(), args: E.args.filter(a => a.trim()), id }, donnees(false, true));
         if (nouvelle) await perso.efface('brouillon');
         E = null; oublie(); await mesCartes(); hideSheet();
@@ -3123,7 +3148,7 @@ const Vitrine = (() => {
         if (!k){
           const el = document.createElement('i'), url = URL.createObjectURL(c.mini);
           el.style.backgroundImage = `url(${url})`; el.classList.toggle('played', played.has(c.id)); el.classList.toggle('rare', played.has(c.id));
-          k = { id: c.id, maj: c.maj, n: c.nom, f: c.famille === 'perso' ? c.famNom : CARDS[c.famille * 6].f, g: c.famille === 'perso' ? c.famNom.trim().toLowerCase() : c.famille, el, url };
+          k = { id: c.id, maj: c.maj, n: c.nom, f: c.famille === 'perso' ? c.famNom : CARDS[c.famille * 6].f, g: c.famille === 'perso' ? clef(c.famNom) : c.famille, couleur: c.famCouleur, el, url };
         }
         TEXTS.push({ num: c.num, idea: c.idee, args: c.args, c: c.famille === 'perso' ? CartePerso.nuances(c.famCouleur).moyen : famColor(c.famille) });
         CARDS.push(k); thumbs.push(k.el);
