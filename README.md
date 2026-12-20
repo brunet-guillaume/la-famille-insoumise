@@ -1,48 +1,113 @@
-# Jeu des 7 Familles Insoumises
+<p align="center">
+  <a href="https://lfi.umebrunet.fr"><img src="site/og.jpg" alt="Jeu des 7 Familles Insoumises : 42 cartes pour répondre aux idées reçues pendant les fêtes" width="100%"></a>
+</p>
 
-Adaptation numérique **non officielle** du jeu des 7 familles de la France insoumise : 42 cartes holographiques à pencher du doigt, une main en éventail pour retrouver la bonne carte à table, et un mode hors-ligne pour les repas sans réseau.
+<p align="center">
+  <b><a href="https://lfi.umebrunet.fr">Jouer : lfi.umebrunet.fr</a></b>
+  &nbsp;·&nbsp; <a href="https://melenchon2027.fr/7familles">Kit officiel à imprimer</a>
+  &nbsp;·&nbsp; <a href="#signaler-une-erreur-proposer-une-idée">Signaler une erreur</a>
+</p>
 
-**Démo :** https://lfi.umebrunet.fr
-**Kit officiel, arguments à jour et version imprimable :** https://melenchon2027.fr/7familles
+Le kit « 7 familles » de la France insoumise, sur ton téléphone. Ton oncle dit qu'on n'a jamais essayé le RN ? Cherche sa carte, lis les arguments, et pose le téléphone sur la table. Une fois la page ouverte, tout marche même sans réseau.
 
-> Projet bénévole, réalisé par un militant. Il n'est ni produit ni validé par la France insoumise.
+> [!NOTE]
+> Projet bénévole, réalisé par un militant. Il n'est ni produit ni validé par la France insoumise. Le [kit officiel](https://melenchon2027.fr/7familles) reste la référence : arguments à jour et version imprimable.
 
-## Fonctionnalités
+<p align="center">
+  <img src="docs/jeu.webp" alt="Une carte holographique au centre, la main en éventail en bas" width="24%">
+  <img src="docs/recherche.webp" alt="La recherche : le mot « hôpital » trouve 7 cartes" width="24%">
+  <img src="docs/collection.webp" alt="La collection : les familles complètes et celles à finir" width="24%">
+  <img src="docs/creation.webp" alt="Crée ta carte : le dessin au doigt et l'aperçu" width="24%">
+</p>
 
-- **Cartes holographiques en WebGL** : foil doré, holo arc-en-ciel, fond « cosmos brossé », pastille en glace craquelée, relief de l'encre et reflet, calculés par un shader à partir de masques propres à chaque carte.
-- **Main en éventail** façon tarot et Dock du Mac : on parcourt les cartes du doigt et on tape pour jouer une carte.
-- **Geste** : on penche la carte au doigt, on tape pour la retourner, on pince pour zoomer.
-- **Recherche** : on tape un mot entendu à table, l'app trouve les cartes qui en parlent, jusque dans les arguments.
-- **Carte du jour** : la même pour tout le monde, calculée avec la date.
-- **Partage** : chaque carte part en image, en GIF animé, ou par un lien court qui s'ouvre directement dessus.
-- **Fenêtre i** : l'idée reçue et les arguments de la carte en grand.
-- **Ma collection** : on marque les cartes jouées. Une famille complète passe du doré à l'holo arc-en-ciel.
-- **Crée ta carte** : famille existante ou inventée, arguments, dessin au doigt et photo transformée en illustration. Les cartes restent sur l'appareil et portent la mention « Carte perso ». Leur lien de partage contient toute la carte, sans serveur.
-- **Réglages** : familles affichées dans la main, place des cartes perso, reflets qui suivent l'inclinaison du téléphone, effets allégés, moins d'animations, sauvegarde et restauration dans un fichier.
-- **Hors-ligne et installable** sur l'écran d'accueil (iPhone et Android). Les mises à jour se font toutes seules.
+## Ce qu'on peut faire
 
-Tout tient dans une seule page (`site/index.html`), sans framework ni étape de compilation.
+- **Trouver la bonne carte à table.** Une main en éventail à parcourir du doigt, et une recherche qui va jusque dans les arguments : tape « hôpital » ou « RN », les cartes qui répondent sortent.
+- **Jouer avec les cartes.** Elles se penchent, se retournent et se zooment. Chaque jour, une carte différente est mise en avant, la même pour tout le monde.
+- **Compléter sa collection.** On marque les cartes jouées. Une famille complète passe du doré à l'arc-en-ciel.
+- **Créer ses propres cartes.** Une famille existante ou inventée, jusqu'à quatre arguments, un dessin au doigt ou une photo transformée en illustration. Elles portent toujours la mention « Carte perso ».
+- **Partager.** Chaque carte part en image, en GIF animé ou par un lien. Le lien d'une carte perso contient toute la carte, photo comprise : rien ne passe par un serveur.
+- **S'en servir partout.** L'app s'installe sur l'écran d'accueil (iPhone et Android), marche hors-ligne et se met à jour toute seule.
 
-## Structure
+Pas de compte, pas de cookie, pas de mesure d'audience : tes cartes et ta collection restent sur ton appareil.
+
+## Signaler une erreur, proposer une idée
+
+- **Le kit officiel a changé, ou une carte contient une erreur ?** Dans l'app, « Signaler une mise à jour du kit » (aide et fenêtre i) prépare un mail. Avec un compte GitHub, il y a aussi [ce formulaire](https://github.com/brunet-guillaume/la-famille-insoumise/issues/new?template=maj-kit.yml).
+- **Une idée, un bug ?** Ouvre une [issue](https://github.com/brunet-guillaume/la-famille-insoumise/issues/new), même en deux lignes.
+- **Envie de toucher au code ?** La suite est pour toi.
+
+## Comment une carte devient holographique
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/carte-1.webp" alt="La carte du kit, telle quelle" width="210"></td>
+    <td align="center"><img src="docs/carte-2.webp" alt="Son masque : fond rouge, pastille verte, illustration bleue" width="210"></td>
+    <td align="center"><img src="docs/carte-3.webp" alt="La carte dans l'app, avec ses reflets" width="210"></td>
+    <td align="center"><img src="docs/carte.gif" alt="Le GIF fabriqué par l'app" width="222"></td>
+  </tr>
+  <tr>
+    <td align="center">la carte du kit</td>
+    <td align="center">son masque</td>
+    <td align="center">dans l'app</td>
+    <td align="center">le GIF à partager</td>
+  </tr>
+</table>
+
+Pour chaque carte, un script repère trois zones dans l'image du kit : le fond (rouge), la pastille du numéro (vert) et l'illustration (bleu). La carte graphique du téléphone dessine ensuite un reflet différent sur chaque zone, selon l'inclinaison : poussière d'étoiles sur le fond, glace craquelée sur la pastille, bandes irisées sur l'illustration. Les textes restent nets. Tout se passe dans [`site/js/rendu/shaders.js`](site/js/rendu/shaders.js).
+
+## Lancer le projet
+
+Ni framework, ni dépendance, ni compilation : du HTML, du CSS et du JavaScript que le navigateur lit directement. Il faut juste un petit serveur local.
+
+```sh
+git clone https://github.com/brunet-guillaume/la-famille-insoumise.git
+cd la-famille-insoumise/site
+python3 -m http.server 8000
+```
+
+Puis ouvre http://localhost:8000. Une fois la page visitée, elle est gardée en mémoire pour le hors-ligne : pendant que tu modifies le code, coche **Bypass for network** (onglet *Application → Service workers* des outils de Chrome).
+
+### Où trouver quoi
 
 ```
-site/          l'app telle qu'elle est publiée (GitHub Pages sert ce dossier)
-  index.html   page, styles, shader WebGL et logique du jeu
-  sw.js        service worker (mode hors-ligne et mises à jour)
-  cards/       cartes en haute définition + masques des effets
-  thumbs/      miniatures pour la main
-  polices/     polices de « Crée ta carte », réduites aux caractères utiles
-outils/
-  maj_contenu.py   régénère cartes, masques, textes et cache depuis le PDF du kit
-  bilan.py         planche, avant/après et textes modifiés, à relire avant de publier
-docker/        variante auto-hébergée (nginx), facultative
+site/                l'app, telle qu'elle est publiée
+├─ index.html        la page : boutons, fenêtres, textes
+├─ css/              un fichier par partie de l'écran
+├─ js/
+│  ├─ app.js         le point de départ : lance tout, dans l'ordre
+│  ├─ donnees/       les 42 cartes : noms, idées reçues, arguments
+│  ├─ jeu/           la main, la carte affichée, la collection, la carte du jour
+│  ├─ gestes/        pencher, retourner, zoomer
+│  ├─ rendu/         les reflets (WebGL)
+│  ├─ fenetres/      arguments, recherche, réglages, aide
+│  ├─ accueil/       premiers gestes, astuces, installation, hors-ligne
+│  ├─ perso/         « Crée ta carte » : formulaire, dessin, photo, rangement
+│  ├─ partage/       image, GIF, lien, sauvegarde
+│  └─ noyau/         ce dont tout le reste se sert
+├─ cards/            les cartes en grand et leurs masques
+├─ thumbs/           les miniatures de la main
+├─ polices/          polices libres de « Crée ta carte »
+└─ sw.js             le mode hors-ligne et les mises à jour
+outils/              régénère les cartes depuis le PDF du kit
+docker/              pour héberger l'app soi-même (facultatif)
 ```
 
-## Signaler une mise à jour du kit
+Chaque fichier commence par une phrase qui dit à quoi il sert. Le code est en français.
 
-Le kit officiel a changé ? Dans l'app, le bouton « Signaler une mise à jour du kit » (aide et fenêtre i) prépare un mail, avec le nom de la carte affichée. Avec un compte GitHub, on peut aussi remplir [ce formulaire](https://github.com/brunet-guillaume/la-famille-insoumise/issues/new?template=maj-kit.yml).
+### Proposer une modification
 
-## Mettre à jour le contenu depuis un nouveau PDF du kit
+1. Modifie les fichiers de `site/`.
+2. Lance `python3 outils/maj_contenu.py --version`. Sans cette étape, les apps déjà installées ne verraient pas la mise à jour.
+3. Ouvre une pull request, avec une capture si ça se voit à l'écran.
+
+> [!IMPORTANT]
+> Les liens de cartes perso déjà envoyés doivent rester lisibles. Le code de `site/js/partage/lien/` est donc figé : lis l'en-tête de [`lien.js`](site/js/partage/lien/lien.js) avant d'y toucher.
+
+## Pour l'entretien du site
+
+<details>
+<summary><b>Mettre les cartes à jour depuis un nouveau PDF du kit</b></summary>
 
 ### À distance, depuis un téléphone
 
@@ -63,26 +128,23 @@ pip3 install opencv-python numpy pillow
 python3 outils/maj_contenu.py chemin/vers/Kit_7_familles.pdf --bilan bilan
 ```
 
-Le script découpe les pages 4 à 45 (cartes) et 48 (dos), calcule les masques, extrait le nom, l'idée reçue et les arguments de chaque carte, puis met à jour `site/index.html` et la version du cache hors-ligne. Seules les cartes vraiment modifiées sont remplacées, et le dossier `bilan/` montre ce qui a changé. Si la mise en page du kit change, ajuste les constantes en haut du script.
+Le script découpe les pages 4 à 45 (cartes) et 48 (dos), calcule les masques, extrait le nom, l'idée reçue et les arguments de chaque carte, puis met à jour `site/js/donnees/cartes.js` et la version du cache hors-ligne. Seules les cartes vraiment modifiées sont remplacées, et le dossier `bilan/` montre ce qui a changé. Si la mise en page du kit change, ajuste les constantes en haut du script.
 
-Après une modification du code seulement :
+</details>
 
-```sh
-python3 outils/maj_contenu.py --version
-```
-
-Sans cette étape, les apps déjà installées garderaient l'ancienne version en cache.
-
-## Publier
+<details>
+<summary><b>Publier</b></summary>
 
 Le workflow `.github/workflows/pages.yml` publie `site/` sur GitHub Pages à chaque push sur `main`. Dans **Settings → Pages**, choisis **Source : GitHub Actions**.
 
-Pour un domaine personnalisé, modifie `site/CNAME`, ajoute un enregistrement DNS `CNAME` vers `<utilisateur>.github.io`, puis renseigne le domaine dans **Settings → Pages**. Pour la variante auto-hébergée, voir `docker/`.
+Pour un domaine personnalisé, modifie `site/CNAME`, ajoute un enregistrement DNS `CNAME` vers `<utilisateur>.github.io`, puis renseigne le domaine dans **Settings → Pages**. Pour héberger l'app soi-même, voir `docker/`.
+
+</details>
 
 ## Droits
 
-- **Code** (HTML, CSS, JavaScript, shaders, scripts) : licence MIT, voir `LICENSE`.
-- **Polices** de « Crée ta carte » (Anybody et Archivo) : licence SIL Open Font License, voir `site/polices/LICENCE.txt`.
-- **Contenu du jeu** (illustrations, textes des cartes, logos, visuels) : © La France insoumise. Il est repris ici d'après le kit « 7 familles », diffusé par le mouvement pour être partagé, et n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
+- **Code** (HTML, CSS, JavaScript, shaders, scripts) : licence MIT, voir [`LICENSE`](LICENSE).
+- **Polices** de « Crée ta carte » (Anybody et Archivo) : licence SIL Open Font License, voir [`site/polices/LICENCE.txt`](site/polices/LICENCE.txt).
+- **Contenu du jeu** (illustrations, textes des cartes, visuels) : © La France insoumise. Il est repris ici d'après le kit « 7 familles », diffusé par le mouvement pour être partagé, et n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
 
 La France insoumise est libre de reprendre, modifier ou héberger ce projet.
