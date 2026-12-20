@@ -1,10 +1,9 @@
 // Encodeur GIF : une seule palette de 255 couleurs, et seulement les pixels qui changent d'une image à l'autre.
 
-const TRAME = 12;
-// force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
-const MARGE = 160;
+const TRAME = 12; // force de la trame qui adoucit les dégradés
+const MARGE = 160; // écart de couleur en dessous duquel un pixel n'est pas redessiné
 
-// images : fonction i → ImageData ; rend un Blob, ou null si « encore » répond non entre deux images
+// image : fonction i → ImageData ; renvoie un Blob, ou null si « encore » répond non entre deux images
 export async function encodeGif({ l, h, nb, delai, image, avance = () => {}, encore = () => true }) {
   const pause = () => new Promise(ok => setTimeout(ok));
   const N = l * h;
@@ -24,9 +23,9 @@ export async function encodeGif({ l, h, nb, delai, image, avance = () => {}, enc
     if (!encore()) return null;
   }
   const pts = [];
-  // puissance : les reflets rares gardent leurs couleurs
   for (let c = 0; c < hist.length; c += 4) {
     if (hist[c]) {
+      // puissance 0,7 : les reflets rares gardent leurs couleurs
       pts.push([hist[c + 1] / hist[c], hist[c + 2] / hist[c], hist[c + 3] / hist[c], Math.pow(hist[c], 0.7)]);
     }
   }

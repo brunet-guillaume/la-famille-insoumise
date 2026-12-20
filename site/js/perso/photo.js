@@ -7,7 +7,7 @@ import { atelier, illustrationCarte, LARGEUR_CADRE, STYLES, teintes } from './at
 import { caleDessin, compose, echelleCalcul, largeurCalcul, planche, redessinePlanche } from './cadre.js';
 import * as CartePerso from './modele.js';
 
-export let compression = Promise.resolve();
+export let compression = Promise.resolve(); // photo en train de s'ouvrir, puis d'être rangée dans la carte
 let dernierCalcul = 0;
 
 function ditOccupe(texte) {
@@ -30,6 +30,7 @@ async function occupe(texte, travail) {
 
 export const restyle = () =>
   occupe('Style en cours…', () => {
+    if (!atelier.carte) return;
     compose();
     aChange();
   });
@@ -134,15 +135,6 @@ for (const id of ['cChoisir', 'cChanger']) {
 
 $('cFichier').addEventListener('cancel', () => attendPhoto(''));
 
-$('cRetire').addEventListener('click', () => {
-  caleDessin();
-  oubliePhoto();
-  atelier.carte.illus.photo = null;
-  montreOnglet('photo');
-  redessinePlanche();
-  aChange();
-});
-
 export async function ouvrePhoto(source) {
   const url = URL.createObjectURL(source);
   try {
@@ -160,44 +152,69 @@ export async function ouvrePhoto(source) {
   }
 }
 
-$('cFichier').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return attendPhoto('');
+const refusePhoto = texte => {
+  $('cAlerte').textContent = atelier.rappel = texte;
+};
+
+function retirePhoto() {
+  caleDessin();
+  oubliePhoto();
+  atelier.carte.illus.photo = null;
+  montreOnglet('photo');
+  redessinePlanche();
+  aChange();
+}
+
+$('cRetire').addEventListener('click', retirePhoto);
+
+async function recoitPhoto(f) {
+  const { carte } = atelier;
   $('cAlerte').textContent = '';
   attendPhoto('Ouverture de la photo…');
   await respire();
+  let image;
   try {
-    const c = await ouvrePhoto(f);
-    const e = atelier.carte;
-    caleDessin();
-    oubliePhoto();
-    const ph = (atelier.photo = { photo: c });
-    Object.assign(e.illus, { x: 0.5, y: 0.5, zoom: 1 });
-    [...$('cStyles').children].forEach(b => b.classList.add('vide'));
-    atelier.enGeste = true;
-    montreOnglet('photo');
-    compose(); // la photo s'affiche tout de suite, son style arrive juste après
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        if (ph !== atelier.photo) return;
-        compression = enBlob(c, 'image/jpeg', 0.88)
-          .then(b => {
-            if (ph === atelier.photo) e.illus.photo = b;
-          })
-          .catch(() => {});
-        finCadrage();
-      }),
-    );
-  } catch (err) {
-    $('cAlerte').textContent = 'Cette photo ne peut pas être ouverte ici. Essaie avec une image JPEG ou PNG.';
+    image = await ouvrePhoto(f);
+  } catch (e) {
+    attendPhoto('');
+    refusePhoto('Cette photo ne peut pas être ouverte ici. Essaie avec une image JPEG ou PNG.');
+    return;
   }
-  if (!atelier.enGeste) attendPhoto('');
-  else texteBouton('cChoisir', 'Choisir une photo');
+  if (atelier.carte !== carte) return attendPhoto(''); // une autre carte a été ouverte entre-temps
+  texteBouton('cChoisir', 'Choisir une photo');
+  caleDessin();
+  oubliePhoto();
+  const photo = (atelier.photo = { photo: image });
+  Object.assign(carte.illus, { photo: null, x: 0.5, y: 0.5, zoom: 1 });
+  [...$('cStyles').children].forEach(b => b.classList.add('vide'));
+  atelier.enGeste = true;
+  montreOnglet('photo');
+  compose(); // la photo s'affiche tout de suite, son style arrive juste après
+  await respire();
+  if (photo !== atelier.photo) return;
+  const fichier = enBlob(image, 'image/jpeg', 0.88);
+  finCadrage();
+  try {
+    const b = await fichier;
+    if (photo === atelier.photo) carte.illus.photo = b;
+  } catch (e) {
+    if (photo !== atelier.photo) return;
+    retirePhoto();
+    refusePhoto("Ta photo n'a pas pu être gardée. Choisis-la de nouveau, ou prends-en une plus petite.");
+  }
+}
+
+$('cFichier').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) compression = recoitPhoto(f);
+  else attendPhoto('');
 });
 
-// rend tout de suite la mémoire des images
+// rend tout de suite la mémoire des images, et abandonne les calculs en cours
 export function oubliePhoto() {
+  dernierCalcul++;
+  ditOccupe('');
   if (atelier.photo) {
     atelier.photo.photo.width = 0;
     if (atelier.photo.prete) atelier.photo.prete.c.width = 0;

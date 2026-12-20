@@ -4,6 +4,7 @@ import { CARTES } from '../donnees/cartes.js';
 import { $, canvas, fantome, scene } from '../noyau/dom.js';
 import { accelereEtRalentit, melange, ralentit, rebondit } from '../noyau/outils.js';
 import { demasque } from '../noyau/reglages.js';
+import { alerte } from './bandeau.js';
 import { afficheCollection } from './collection.js';
 import { eventail, miniatures, rangeMain } from './eventail.js';
 import { groupe } from './familles.js';
@@ -30,13 +31,24 @@ export async function attendPose() {
 
 const prechargeVoisines = i => [1, -1].forEach(sens => chargeCarte(voisine(i, sens)).catch(() => {}));
 
+const imageRatee = () => alerte("Cette carte n'a pas pu se charger", 'Vérifie ta connexion, puis réessaie.');
+
 async function affiche(i) {
-  texturesVisibles = await chargeCarte(i);
+  const textures = await chargeCarte(i);
+  if (i !== choisie) return; // une autre a été choisie entre-temps
+  texturesVisibles = textures;
   prechargeVoisines(i);
 }
 
 export async function affichePremiereCarte() {
-  await affiche(courante);
+  const i = courante;
+  try {
+    await affiche(i);
+  } catch (e) {
+    if (i === choisie) imageRatee();
+    const reessaie = () => i === choisie && affiche(i).catch(() => {});
+    window.addEventListener('online', reessaie, { once: true });
+  }
   afficheTitre(courante);
   miniatures[courante].classList.add('sel');
 }
@@ -73,7 +85,11 @@ function renvoie(i) {
 
 export function choisis(i) {
   annuleZoom();
-  if (i === courante || enMouvement()) return;
+  if (enMouvement()) return;
+  if (i === courante) {
+    if (!texturesVisibles) affiche(i).catch(imageRatee); // son image avait raté
+    return;
+  }
   const ancienne = courante;
   renvoie(ancienne);
   choisie = i;
@@ -102,6 +118,7 @@ export function choisis(i) {
     choisie = ancienne;
     miniatures[i].classList.remove('sel');
     miniatures[ancienne].classList.add('sel');
+    imageRatee();
   });
 }
 
@@ -113,9 +130,10 @@ export async function metAuCentre(i, avant) {
   miniatures.forEach((el, k) => el.classList.toggle('sel', k === i));
   if (CARTES[i] !== avant) {
     const textures = await chargeCarte(i).catch(() => null);
-    if (textures && courante === i && !arrivee) {
-      texturesVisibles = textures;
+    if (courante === i && !arrivee) {
+      texturesVisibles = textures; // ratée : rien, plutôt que la carte d'avant sous ce titre
       face.angle = face.vitesse = face.visee = 0;
+      if (!textures) imageRatee();
     }
   }
   if (courante === i) prechargeVoisines(i);

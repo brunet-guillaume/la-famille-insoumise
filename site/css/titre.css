@@ -48,7 +48,7 @@
   z-index: 5;
 }
 
-/* pastille de progression sous le titre */
+/* la ligne sous le titre : badge « Carte du jour » et pastille de progression */
 .rangee {
   display: flex;
   justify-content: center;
@@ -179,14 +179,4 @@ body.sobre .jour svg {
 
 body.zoomed .prog {
   pointer-events: none;
-}
-
-.hint {
-  position: fixed;
-  top: calc(14px + env(safe-area-inset-top));
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.55;
 }

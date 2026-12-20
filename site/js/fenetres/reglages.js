@@ -166,10 +166,19 @@ $('restaureFichier').addEventListener('change', async e => {
   try {
     const r = await restaure(f, (k, n) => texteBouton('restaureBtn', `Carte ${k} / ${n}`, true));
     remplitReglages();
+    const plus = [
+      r.cartes && `${r.cartes} carte${s(r.cartes)} perso`,
+      r.jouees && `${r.jouees} carte${s(r.jouees)} jouée${s(r.jouees)}`,
+    ].filter(Boolean);
     noteSauvegarde(
-      r.cartes || r.jouees
-        ? `C'est fait : ${[r.cartes && `${r.cartes} carte${s(r.cartes)} perso`, r.jouees && `${r.jouees} carte${s(r.jouees)} jouée${s(r.jouees)}`].filter(Boolean).join(' et ')} en plus.`
-        : 'Tout était déjà là, rien à ajouter.',
+      [
+        plus.length && `C'est fait : ${plus.join(' et ')} en plus.`,
+        r.illisibles && `${r.illisibles} carte${s(r.illisibles)} du fichier illisible${s(r.illisibles)}.`,
+        r.manquent &&
+          `${r.manquent} carte${s(r.manquent)} pas restaurée${s(r.manquent)} : la mémoire est pleine, ou les polices n'ont pas pu se charger. Recommence : le reste est gardé.`,
+      ]
+        .filter(Boolean)
+        .join(' ') || 'Tout était déjà là, rien à ajouter.',
     );
   } catch (err) {
     noteSauvegarde(
@@ -177,7 +186,7 @@ $('restaureFichier').addEventListener('change', async e => {
         ? "Ce fichier vient d'une version plus récente de l'app. Ferme-la puis rouvre-la pour la mettre à jour."
         : err.message === 'format' || err instanceof SyntaxError
           ? "Ce fichier n'est pas une sauvegarde de l'app."
-          : "La restauration s'est arrêtée : la mémoire du navigateur est pleine ou bloquée, ou les polices n'ont pas pu se charger.",
+          : 'Impossible ici : les cartes ne peuvent pas être lues (navigation privée ?).',
     );
   }
   $('restaureBtn').disabled = false;

@@ -15,7 +15,7 @@ import { face, geste, position, visee, vitesse } from '../gestes/inclinaison.js'
 import { animeZoom, zoom } from '../gestes/zoom.js';
 
 const ombre = $('shadow');
-const lueur = $('lueur'); // lumière derrière la carte quand on la marque comme jouée
+const lueur = $('lueur'); // lumière derrière la carte pendant le reflet
 
 let avant = performance.now();
 let liberte = 1; // part de l'inclinaison appliquée : réduite pendant que la carte va et vient
@@ -25,8 +25,8 @@ let halo = 0; // force de la lueur, sur la même courbe que l'échelle
 let echelle = 1; // une seule respiration pendant le reflet, au plus haut quand il est au milieu
 let lueurVisible = false;
 
-// reflet qui balaie la carte quand on la marque comme jouée ; s'il complète la famille, il change le doré en
-// arc-en-ciel
+// reflet qui balaie la carte : quand on la marque comme jouée, pour la carte du jour et pour une carte qu'on
+// vient d'ajouter ; s'il complète la famille, il change le doré en arc-en-ciel
 export let eclat = null;
 
 export function lanceEclat(complete) {
@@ -105,7 +105,8 @@ function placeCarte(trajet, auDos) {
 }
 
 function dessineCarte(maintenant, auDos) {
-  if (!texturesVisibles || !textureDos) return;
+  if (!texturesVisibles) return gl.clear(gl.COLOR_BUFFER_BIT);
+  if (auDos && !textureDos) return;
   const u = uniformes;
   const { lumiere } = EFFETS;
   const x = auDos ? -position.x : position.x;
@@ -130,6 +131,7 @@ function dessineCarte(maintenant, auDos) {
 }
 
 export function boucle(maintenant) {
+  if (!window.__frozen) requestAnimationFrame(boucle); // en premier : une erreur plus bas n'arrête pas tout
   const dt = Math.min(0.05, (maintenant - avant) / 1000);
   avant = maintenant;
 
@@ -153,7 +155,6 @@ export function boucle(maintenant) {
   dessineMain(dt);
   placeEtiquette(dt);
   dessineCarte(maintenant, auDos);
-  if (!window.__frozen) requestAnimationFrame(boucle);
 }
 
 // pour les captures d'écran des essais : fige l'inclinaison

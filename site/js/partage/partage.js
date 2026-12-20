@@ -76,11 +76,12 @@ export function preparePartage(c) {
         $('partageLong').hidden = url.length < 1000;
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      p.cle = ''; // on réessaiera à la prochaine ouverture du menu
+    });
 }
 
-// la carte penchée, avec ses reflets : une image, ou une boucle animée
-// delai en centièmes de seconde
+// la carte penchée, avec ses reflets : une image, ou une boucle animée ; delai en centièmes de seconde
 const GIFS = {
   leger: { l: 360, nb: 56, delai: 5 },
   fluide: { l: 480, nb: 94, delai: 3 },
@@ -118,7 +119,9 @@ function prepareImage(p) {
     } finally {
       v.ferme();
     }
-  })().catch(() => {}));
+  })().catch(() => {
+    p.faits.image = null; // on réessaiera
+  }));
 }
 
 function prepareGif(p, q) {
@@ -190,7 +193,7 @@ $('menuLien').addEventListener('click', async () => {
     await p.attente;
     etatPartage();
   }
-  if (!p.url) return signale('Impossible ici');
+  if (!p.url) return signale('Échec, réessaie');
   if (!auDoigt()) return copieLien(p.url);
   try {
     await navigator.share({ url: p.url });
@@ -239,7 +242,7 @@ $('menuImage').addEventListener('click', async () => {
     etatPartage();
   }
   if (p.prets.image) envoieFichier(p.prets.image, "l'image");
-  else signale('Impossible ici');
+  else signale('Échec, réessaie');
 });
 
 $('gifMenu')
@@ -259,7 +262,7 @@ $('gifMenu')
         etatPartage();
       }
       if (p.prets[q]) envoieFichier(p.prets[q], 'le GIF');
-      else signale('Impossible ici');
+      else signale('Échec, réessaie');
     }),
   );
 

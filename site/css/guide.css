@@ -1,4 +1,4 @@
-/* premier lancement : une bulle sur le bas de la carte, et un doigt qui montre le geste */
+/* Premiers gestes et astuces : une bulle, et un doigt ou un anneau qui montre où toucher. */
 .guide {
   position: fixed;
   left: 50%;

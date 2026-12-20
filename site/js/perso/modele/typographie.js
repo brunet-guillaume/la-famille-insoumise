@@ -19,7 +19,6 @@ export const propre = s =>
     .replace(/ ([:;!?»%€])/g, '\u00a0$1')
     .replace(/« /g, '«\u00a0');
 
-// « Famille des gens pressés » → FAMILLE DES / GENS PRESSÉS
 const PETITS_MOTS = new Set([
   'FAMILLE',
   'DES',
@@ -42,6 +41,7 @@ const PETITS_MOTS = new Set([
   'ACCRO',
 ]);
 
+// « Famille des gens pressés » → FAMILLE DES / GENS PRESSÉS
 export function lignesFamille(nom) {
   const m = majuscules(propre(nom)).split(' ').filter(Boolean);
   if (m[0] !== 'FAMILLE') m.unshift('FAMILLE');

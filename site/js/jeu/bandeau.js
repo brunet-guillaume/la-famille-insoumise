@@ -1,5 +1,5 @@
-// L'annonce en haut de l'écran (famille complète, carte ajoutée…), avec des confettis aux couleurs des 7
-// familles.
+// L'annonce au milieu de l'écran (famille complète, carte ajoutée…), avec des confettis aux couleurs des 7
+// familles, ou sans confettis quand quelque chose n'a pas marché.
 
 import { $ } from '../noyau/dom.js';
 import { borne } from '../noyau/outils.js';
@@ -22,13 +22,19 @@ let minuteur = 0;
 const hasard = (a, b) => a + Math.random() * (b - a);
 const auSort = liste => liste[Math.floor(Math.random() * liste.length)];
 
-export function bandeau(titre, texte, duree, grand) {
+function montre(titre, texte, duree) {
   const el = $('toast');
   el.querySelector('b').textContent = titre;
   el.querySelector('span').textContent = texte;
   el.classList.add('on');
   clearTimeout(minuteur);
   minuteur = setTimeout(() => el.classList.remove('on'), duree);
+}
+
+export const alerte = (titre, texte) => montre(titre, texte, 6000);
+
+export function bandeau(titre, texte, duree, grand) {
+  montre(titre, texte, duree);
   if (!sobre()) lanceConfettis(grand ? 3 : 1, (grand ? 180 : 220) / (reglages.leger ? 3 : 1));
 }
 

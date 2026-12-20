@@ -55,6 +55,8 @@ export const parente = () =>
     ? CARTES.slice(NB_JEU).filter(c => c.groupe === choixFamille.jointe.groupe && c.id !== atelier.carte.id)
     : [];
 
+// familles inventées pour les autres cartes : une pastille chacune, comme les 7 du jeu ; le + en invente une
+// nouvelle
 export const inventees = () => {
   const l = new Map();
   for (const c of CARTES.slice(NB_JEU)) {
@@ -142,8 +144,11 @@ export function proposeFamilles() {
         b.innerHTML =
           '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       } else {
-        b.style.setProperty('--c', (f.groupe ? CartePerso.nuances(f.couleur) : CartePerso.COULEURS[f]).moyen);
-        b.setAttribute('aria-label', f.groupe ? f.nom : FAMILLES[f]);
+        b.style.setProperty(
+          '--c',
+          (typeof f === 'object' ? CartePerso.nuances(f.couleur) : CartePerso.COULEURS[f]).moyen,
+        );
+        b.setAttribute('aria-label', typeof f === 'object' ? f.nom : FAMILLES[f]);
       }
     },
     () => (atelier.carte.famille !== 'perso' ? atelier.carte.famille : connue || 'perso'),
@@ -152,7 +157,7 @@ export function proposeFamilles() {
         choixFamille.libre = { famNom: atelier.carte.famNom, famCouleur: atelier.carte.famCouleur };
       }
       choixFamille.invente = f === 'perso';
-      choixFamille.jointe = f.groupe ? f : null;
+      choixFamille.jointe = typeof f === 'object' ? f : null;
       choixFamille.deplie = false;
       delete atelier.carte.famChange;
       delete atelier.carte.famDe;

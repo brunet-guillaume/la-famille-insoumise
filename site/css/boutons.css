@@ -1,6 +1,6 @@
 /* Les boutons de l'écran principal, leurs menus, et « J'ai joué cette carte ». */
 
-/* boutons ronds en haut à gauche (?) et à droite (i) */
+/* boutons ronds : ?, i, réglages, partage, recherche, + et flèches ; en haut de l'écran par défaut */
 .tbtn {
   position: fixed;
   z-index: 6;
@@ -206,12 +206,12 @@ body.zoomed .dit {
   opacity: 0.65;
 }
 
+/* au-dessus de la fenêtre i */
 #partageMenu,
 #gifMenu {
   z-index: 25;
 }
 
-/* au-dessus de la fenêtre i */
 :is(#partageMenu, #gifMenu) div {
   background: #2a1638;
 }
@@ -294,7 +294,7 @@ body.zoomed .tbtn {
     sans-serif;
 }
 
-/* bouton « Jouée » directement sous la grande carte */
+/* « J'ai joué cette carte », sous la grande carte */
 .playq {
   position: fixed;
   left: 50%;

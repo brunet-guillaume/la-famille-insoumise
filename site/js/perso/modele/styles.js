@@ -111,7 +111,7 @@ function pinceau(a, l, h, r) {
   return z;
 }
 
-// photo → dessin : aplats de quelques tons, trame dans les ombres, contours à l'encre
+// réglages des trois styles dessinés (voir enDessin)
 export const REGLAGES_STYLES = {
   leger: { r: 4, tons: 6, doux: 0.3, trait: 1.5, seuil: 0.016, miettes: 160 },
   dessin: { r: 6, tons: 5, doux: 0.12, trait: 2.3, seuil: 0.014, miettes: 320 },
@@ -142,6 +142,7 @@ export function gris(d, n) {
   return g;
 }
 
+// photo → dessin : aplats de quelques tons, trame dans les ombres, contours à l'encre
 export function enDessin(x, C, l, h, s, q0) {
   const o = {
     r: Math.max(1, Math.round(s.r * q0)),
@@ -252,8 +253,8 @@ export function enPoints(x, C, l, h, q) {
     const cx = (u + v) * R2;
     const cy = (u - v) * R2;
     const c = Math.min(h - 1, Math.max(0, Math.round(cy))) * l + Math.min(l - 1, Math.max(0, Math.round(cx)));
-    const s = 0.16 + 0.84 * g[c] + 1.1 * (g[c] - autour[c]);
     // contraste local renforcé, sinon les yeux se perdent
+    const s = 0.16 + 0.84 * g[c] + 1.1 * (g[c] - autour[c]);
     const ray = A * 0.76 * Math.sqrt(Math.max(0, 1 - s)) - 0.5 * q;
     const p = Math.min(1, Math.max(0, ray - Math.hypot(px - cx, py - cy) + 0.5));
     for (let j = 0; j < 3; j++) d[i * 4 + j] = clair[j] + (fonce[j] - clair[j]) * p;

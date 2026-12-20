@@ -6,9 +6,9 @@ import { fenetreCreer } from './atelier.js';
 import { CHAMPS } from './textes.js';
 
 const visible = window.visualViewport;
-let hauteurRepos = 0;
+let hauteurRepos = 0; // hauteur visible sans clavier
 let largeurVue = 0;
-let defilement = 0; // repos : hauteur visible sans clavier
+let defilement = 0;
 const enSaisie = () => document.body.classList.contains('saisie');
 
 function suisClavier() {
@@ -47,8 +47,9 @@ export function suisChamp() {
     const r = (t.closest('label, .arg') || t).getBoundingClientRect();
     // le premier argument garde son titre
     const titre = t.closest('.arg:first-child') ? t.closest('fieldset').getBoundingClientRect().top : r.top;
+    // grand écran : l'aperçu est à côté
     const haut = (a.right < r.left ? f.top + 70 : a.bottom) + 6;
-    const bas = f.bottom - 24; // grand écran : l'aperçu est à côté
+    const bas = f.bottom - 24;
     // plus haut que la place disponible : on montre la fin si c'est là qu'on écrit
     const d = r.height > bas - haut && t.selectionEnd > t.value.length / 2 ? r.bottom - bas : titre - haut;
     if (Math.abs(d) >= 1) fenetreCreer.scrollTop += vite ? d : Math.sign(d) * Math.max(1, Math.abs(d) * 0.24);

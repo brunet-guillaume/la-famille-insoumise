@@ -6,7 +6,10 @@ import { texturesVisibles } from '../jeu/navigation.js';
 import { gl, uniformes } from './webgl.js';
 import { base } from '../perso/base.js';
 
-const chargements = new Map(); // carte → promesse de ses textures
+const ATTENTE = 20000; // au-delà, on dit que l'image n'a pas pu se charger
+const GARDEES = 10; // cartes gardées prêtes ; chacune prend environ 20 Mo de mémoire
+
+const chargements = new Map(); // carte → promesse de ses textures, la dernière utilisée à la fin
 export const texturesPretes = new Map(); // carte → { face, masque }, utilisables sans attendre
 let tailleConnue = false; // le shader a besoin de la taille d'une carte, la même pour toutes
 const webgl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
@@ -31,12 +34,12 @@ function creeTexture(image, reductions) {
 export async function imagesDe(carte) {
   if (!carte.id) {
     const fichier = `cards/${deuxChiffres(carte.page)}`;
-    return Promise.all([chargeImage(`${fichier}.jpg`), chargeImage(`${fichier}-mask.png`)]);
+    return Promise.all([chargeImage(`${fichier}.jpg`, ATTENTE), chargeImage(`${fichier}-mask.png`, ATTENTE)]);
   }
   const { image, masque } = await base.lit(carte.id);
   const adresses = [image, masque].map(b => URL.createObjectURL(b));
   try {
-    return await Promise.all(adresses.map(chargeImage));
+    return await Promise.all(adresses.map(a => chargeImage(a)));
   } finally {
     adresses.forEach(URL.revokeObjectURL);
   }
@@ -57,17 +60,22 @@ async function chargeTextures(carte) {
 
 export function chargeCarte(i) {
   const carte = CARTES[i];
-  if (!chargements.has(carte)) {
-    const chargement = chargeTextures(carte).catch(e => {
+  const chargement =
+    chargements.get(carte) ||
+    chargeTextures(carte).catch(e => {
       chargements.delete(carte); // on réessaiera
       throw e;
     });
-    chargements.set(carte, chargement);
+  chargements.delete(carte);
+  chargements.set(carte, chargement);
+  // rend la mémoire des plus anciennes
+  for (const c of [...chargements.keys()].slice(0, -GARDEES)) {
+    if (texturesPretes.has(c) && texturesPretes.get(c) !== texturesVisibles) oublieTextures(c);
   }
-  return chargements.get(carte);
+  return chargement;
 }
 
-// rend la mémoire d'une carte perso supprimée ou modifiée
+// rend la mémoire d'une carte : trop ancienne, supprimée ou modifiée
 export function oublieTextures(carte) {
   chargements.get(carte)?.then(
     textures => {
@@ -83,7 +91,14 @@ export function oublieTextures(carte) {
 
 export let textureDos = null;
 
-chargeImage('back.jpg').then(image => {
-  gl.activeTexture(gl.TEXTURE0);
-  textureDos = creeTexture(image, true);
-});
+function chargeDos() {
+  chargeImage('back.jpg', ATTENTE).then(
+    image => {
+      gl.activeTexture(gl.TEXTURE0);
+      textureDos = creeTexture(image, true);
+    },
+    () => setTimeout(chargeDos, 5000),
+  );
+}
+
+chargeDos();

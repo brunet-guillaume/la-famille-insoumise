@@ -47,7 +47,7 @@ export function disposeTout() {
     b.style.top = (hautCarte + basCarte) / 2 + 'px';
   });
   largeurJoue(); // la taille du texte dépend de l'écran
-  // centré entre le bas de la carte et le haut de la main (carte jouée levée comprise), jamais collé à la carte
+  // centré entre le bas de la carte et le haut de la main (la carte affichée, qui dépasse, comprise), jamais collé à la carte
   const bouton = $('playQuick');
   const hauteur = bouton.offsetHeight || 36;
   const y = Math.max(basCarte + 16, (basCarte + hautMain) / 2 - hauteur / 2);

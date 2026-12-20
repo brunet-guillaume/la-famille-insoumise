@@ -7,11 +7,16 @@ import { ouvreRecherche } from '../fenetres/recherche.js';
 
 window.addEventListener('keydown', e => e.key === 'Escape' && fermeFenetre(), true);
 
+// un bouton cliqué à la souris ne reste pas choisi : espace rappuierait dessus au lieu de retourner la carte
+window.addEventListener('click', e => {
+  if (e.detail && !fenetreOuverte) e.target.closest('button')?.blur();
+});
+
 window.addEventListener('keydown', e => {
-  if (fenetreOuverte) return;
+  if (fenetreOuverte || document.querySelector('.menu.on')) return;
   if (e.key === 'ArrowRight') avance(1);
   if (e.key === 'ArrowLeft') avance(-1);
-  if (e.key === ' ') retourne();
+  if (e.key === ' ' && !e.target.closest('button')) retourne(); // sur un bouton, espace appuie dessus
   if (e.key === '/') {
     e.preventDefault();
     ouvreRecherche();

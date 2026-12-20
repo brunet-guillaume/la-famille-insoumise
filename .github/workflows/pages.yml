@@ -23,6 +23,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # sans cette commande, les apps installées ne verraient jamais la mise à jour
+      - name: Vérifier la version du cache
+        run: |
+          python3 outils/maj_contenu.py --version
+          git diff --exit-code --stat site || { echo "::error::Lance « python3 outils/maj_contenu.py --version », puis committe le résultat."; exit 1; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

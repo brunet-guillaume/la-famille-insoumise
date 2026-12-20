@@ -31,7 +31,7 @@ export function creeProgramme(gl, sommets) {
   const u = Object.fromEntries(UNIFORMES.map(nom => [nom, gl.getUniformLocation(programme, nom)]));
   gl.uniform1i(u.uTex, 0);
   gl.uniform1i(u.uMask, 1);
-  gl.uniform4f(u.uOn, 1, 1, 1, 1); // holo de l'illustration, fond, paillettes, relief de l'encre
+  gl.uniform4f(u.uOn, 1, 1, 1, 1); // holo de l'illustration, fond et pastille, paillettes, relief de l'encre
   gl.uniform1f(u.uGlare, 1);
   gl.uniform1f(u.uMode, 3); // fond « cosmos + brossé »
   gl.uniform4f(u.uBr, EFFETS.finesse, EFFETS.stries, EFFETS.nettete, EFFETS.vitesse);

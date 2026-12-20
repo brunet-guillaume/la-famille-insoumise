@@ -4,13 +4,15 @@ import { $ } from '../noyau/dom.js';
 import * as CartePerso from './modele.js';
 
 export const atelier = {
-  carte: null, // la carte en cours ; null quand le formulaire est fermé
+  carte: null, // la carte en cours ; null une fois enregistrée
+  enregistrement: null, // promesse, le temps d'enregistrer la carte
   photo: null, // sa photo, prête à dessiner : { photo: canvas, x, y, zoom, style }
   hauteur: 467, // hauteur du cadre de l'illustration : elle dépend de la longueur des textes
   effaces: null, // traits effacés, pour que « annuler » les ramène
   enGeste: false, // la photo est en train d'être cadrée
   rappel: '', // ce qui manque à la carte, jusqu'à la prochaine modification
   sansPolice: false, // les polices n'ont pas pu se charger
+  sansBrouillon: false, // le brouillon n'a pas pu être gardé
 };
 
 export const pinceau = { encre: 'noir', taille: 13, aplat: false };
@@ -93,7 +95,6 @@ export function choixUnique(ou, liste, dessine, choisi, action) {
   });
 }
 
-// ----- ouverture, enregistrement -----
 // cartes d'avant les calques : un seul des deux servait
 export const completeCalques = i => {
   if (!i.h0) {

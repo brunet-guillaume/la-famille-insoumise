@@ -7,7 +7,7 @@ import { enBlob } from '../noyau/outils.js';
 import { montre } from '../jeu/navigation.js';
 import { carteDuLien } from '../jeu/ouverture.js';
 import { fenetreOuverte, fermeFenetre, ouvreFenetre } from '../fenetres/fenetres.js';
-import { COULEURS_LIBRES } from '../perso/atelier.js';
+import { atelier, COULEURS_LIBRES } from '../perso/atelier.js';
 import { chargeMesCartes, enregistre, familleDe, montreNouvelle, ouVa } from '../perso/mes-cartes.js';
 import * as CartePerso from '../perso/modele.js';
 import * as Lien from './lien/lien.js';
@@ -40,6 +40,7 @@ async function prepareRecue(s, c = Lien.lit(s)) {
     x.putImageData(im, 0, 0);
     illus.photo = p;
   }
+  if (c.famille === 'perso') c.famNom ||= 'Ma famille';
   // copie : le moteur y garde ses calculs, à ne pas enregistrer
   return {
     s,
@@ -56,6 +57,7 @@ async function gardeRecue({ c, dessin }) {
 }
 
 export async function recoit(texte, colle) {
+  await atelier.enregistrement; // une carte est en train d'être enregistrée
   const du = carteDuLien(texte);
   if (du >= 0) {
     fermeFenetre();
@@ -65,7 +67,6 @@ export async function recoit(texte, colle) {
   const s = Lien.trouve(texte || '');
   if (!s) return false;
   // envoyée depuis Safari (~ à la fin) : elle y a déjà été vue et acceptée, on la range tout de suite
-  // la fenêtre ci-dessous dira ce qui ne va pas
   if (colle && texte.includes(s + '~')) {
     try {
       const q = await prepareRecue(s);
@@ -73,7 +74,7 @@ export async function recoit(texte, colle) {
       fermeFenetre();
       montreNouvelle(q.c.id, q.deja ? '' : 'Carte ajoutée !');
       return true;
-    } catch (e) {}
+    } catch (e) {} // la fenêtre ci-dessous dira ce qui ne va pas
   }
   fermeFenetre();
   recue = null;

@@ -75,26 +75,47 @@ async function nettoieCarte(c) {
   };
 }
 
-// ajoute sans rien effacer ; une carte déjà là n'est remplacée que si celle du fichier est plus récente
+// ajoute sans rien effacer ; une carte déjà là n'est remplacée que si celle du fichier est plus récente.
+// Renvoie le nombre de cartes et de cartes jouées ajoutées, de cartes illisibles, et celles qui n'ont pas pu
+// être écrites
 export async function restaure(f, avance) {
   const d = JSON.parse(await f.text());
   if (d?.app !== 'la-famille-insoumise' || !Array.isArray(d.cartes)) throw new Error('format');
   if (d.version > 1) throw new Error('version');
   const ici = new Map((await base.liste()).map(c => [c.id, c.maj]));
-  const cartes = (await Promise.all(d.cartes.map(nettoieCarte))).filter(c => c && !(ici.get(c.id) >= c.maj));
-  if (cartes.length) await CartePerso.charge();
-  for (const [k, c] of cartes.entries()) {
-    avance(k + 1, cartes.length);
-    await respire();
-    await base.ecrit(await redessine(c));
+  const jouees = restaureJouees(d);
+  const lues = await Promise.all(d.cartes.map(c => nettoieCarte(c).catch(() => null)));
+  let faites = 0;
+  let illisibles = lues.filter(c => !c).length;
+  const cartes = lues.filter(c => c && !(ici.get(c.id) >= c.maj));
+  let manquent = cartes.length;
+  try {
+    if (cartes.length) await CartePerso.charge();
+    for (const [k, c] of cartes.entries()) {
+      avance(k + 1, cartes.length);
+      await respire();
+      const prete = await redessine(c).catch(() => null);
+      // garde sa date, sinon une vieille sauvegarde passerait pour plus récente
+      if (prete) await base.ecrit({ ...prete, maj: c.maj || prete.maj });
+      if (prete) faites++;
+      else illisibles++;
+      manquent--;
+    }
+  } catch (e) {
+    console.error(e); // polices ou mémoire : les cartes déjà écrites restent
   }
+  await chargeMesCartes();
+  return { cartes: faites, jouees, illisibles, manquent };
+}
+
+function restaureJouees(d) {
   const avant = cartesJouees.size;
   for (const k of Array.isArray(d.jouees) ? d.jouees : []) {
     if (typeof k === 'string' || (Number.isInteger(k) && k >= 0 && k < NB_JEU)) cartesJouees.add(k);
   }
   gardeCollection();
+  // pencher le téléphone : à autoriser sur chaque appareil
   Object.assign(reglages, valideReglages(d.reglages), { gyro: reglages.gyro });
-  gardeReglages(); // pencher le téléphone : à autoriser sur chaque appareil
-  await chargeMesCartes();
-  return { cartes: cartes.length, jouees: cartesJouees.size - avant };
+  gardeReglages();
+  return cartesJouees.size - avant;
 }

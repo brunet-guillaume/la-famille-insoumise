@@ -130,7 +130,7 @@ jobs:
         if: failure()
         run: |
           {
-            echo "La régénération a échoué, rien n'a été modifié."
+            echo "La régénération a échoué, le site n'a pas été modifié."
             echo
             echo '```'
             tail -n 3 "$JOURNAL" 2>/dev/null || echo "Erreur avant la lecture du PDF."

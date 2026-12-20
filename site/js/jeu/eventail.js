@@ -171,7 +171,7 @@ mainEl.addEventListener('pointerup', e => {
   eventail.doigt = e.clientX;
   choisis(plusProche());
   eventail.pause = { x: e.clientX, y: e.clientY };
-  suisDoigt(null); // la carte jouée redescend dans la main
+  suisDoigt(null); // la carte choisie n'est plus agrandie, elle redescend dans la main
 });
 
 mainEl.addEventListener('pointerleave', () => {

@@ -27,6 +27,11 @@ export const mele = (a, b, t) => {
   );
 };
 
+export const sombre = c => {
+  const [r, v, b] = rvb(c);
+  return 0.3 * r + 0.59 * v + 0.11 * b < 95;
+};
+
 export const nuances = c => ({
   fond: mele(c, '#ffffff', 0.28),
   clair: mele(c, '#ffffff', 0.6),

@@ -98,7 +98,7 @@ Chaque fichier commence par une phrase qui dit à quoi il sert. Le code est en f
 ### Proposer une modification
 
 1. Modifie les fichiers de `site/`.
-2. Lance `python3 outils/maj_contenu.py --version`. Sans cette étape, les apps déjà installées ne verraient pas la mise à jour.
+2. Depuis la racine du dépôt, lance `python3 outils/maj_contenu.py --version`. Sans cette étape, les apps déjà installées ne verraient pas la mise à jour.
 3. Ouvre une pull request, avec une capture si ça se voit à l'écran.
 
 > [!IMPORTANT]

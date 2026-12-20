@@ -9,6 +9,7 @@ import { compression } from './photo.js';
 
 export let minuteurApercu = 0;
 let apercuDemande = 0;
+const SANS_BROUILLON = "Ton brouillon n'est pas gardé : enregistre ta carte avant de quitter.";
 export let minuteurBrouillon = 0;
 
 export const donneesCarte = (rapide, fin) => ({
@@ -25,12 +26,13 @@ export const donneesCarte = (rapide, fin) => ({
 // ----- aperçu : tout de suite pendant la frappe, puis en détail dès qu'on s'arrête (le style d'une photo est
 // long à calculer) -----
 export function dessineApercu(rapide) {
+  if (!atelier.carte) return; // enregistrée entre-temps
   const r = CartePerso.rendre(donneesCarte(rapide), { image: $('cApercu') });
   $('cAlerte').textContent = atelier.sansPolice
     ? "Les polices de la carte n'ont pas pu se charger. Ferme cette fenêtre puis rouvre-la : ton brouillon est gardé."
     : r.trop
       ? 'Ça déborde : raccourcis un peu tes arguments pour que la carte reste lisible.'
-      : atelier.rappel;
+      : atelier.rappel || (atelier.sansBrouillon ? SANS_BROUILLON : '');
   $('cSauve').disabled = r.trop || atelier.sansPolice;
   $('cSauve').style.opacity = $('cSauve').disabled ? 0.45 : '';
   atelier.hauteur = r.hauteur;
@@ -52,13 +54,21 @@ export function aChange() {
   minuteurBrouillon = setTimeout(gardeBrouillon, 900);
 }
 
-export let ecriture = Promise.resolve(); // photo à ranger, brouillon à écrire
+export let ecriture = Promise.resolve(); // brouillon à écrire
 
 export function gardeBrouillon() {
   const c = atelier.carte;
-  if (c && c.id === 'brouillon') {
+  if (c && c.id === 'brouillon' && !atelier.enregistrement) {
     ecriture = compression
       .then(() => (atelier.carte === c || !atelier.carte ? base.ecrit(c) : 0))
-      .catch(() => {});
+      .then(
+        () => {
+          atelier.sansBrouillon = false;
+        },
+        () => {
+          atelier.sansBrouillon = true;
+          $('cAlerte').textContent ||= SANS_BROUILLON;
+        },
+      );
   }
 }

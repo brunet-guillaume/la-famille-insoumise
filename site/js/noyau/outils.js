@@ -14,12 +14,14 @@ export const rebondit = p => {
   return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2);
 };
 
-export const chargeImage = adresse =>
+// limite : en millisecondes, pour ne pas attendre sans fin un réseau qui ne répond plus
+export const chargeImage = (adresse, limite) =>
   new Promise((ok, non) => {
     const image = new Image();
     image.onload = () => ok(image);
     image.onerror = non;
     image.src = adresse;
+    if (limite) setTimeout(non, limite, new Error('réseau trop lent'));
   });
 
 export const enBlob = (canvas, type, qualite) =>

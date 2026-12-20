@@ -4,7 +4,7 @@ import { CARTES } from '../donnees/cartes.js';
 import { $, mainEl } from '../noyau/dom.js';
 import { enBlob } from '../noyau/outils.js';
 import { reglages } from '../noyau/reglages.js';
-import { bandeau } from '../jeu/bandeau.js';
+import { alerte, bandeau } from '../jeu/bandeau.js';
 import { cartesJouees, gardeCollection } from '../jeu/collection.js';
 import { miniatures, rangeMain } from '../jeu/eventail.js';
 import { couleurFamille, groupe, NB_JEU } from '../jeu/familles.js';
@@ -52,13 +52,13 @@ export async function redessine(c) {
   }
 }
 
-// elle sort de la main vers le centre, puis le reflet et l'annonce
 // f : 0 à 6, sinon une famille inventée
 export const ouVa = f =>
   reglages.perso === 'famille' && typeof f === 'number'
     ? 'dans ta main, avec le reste de sa famille'
     : 'au bout de ta main';
 
+// elle sort de la main vers le centre, puis le reflet et l'annonce
 export async function montreNouvelle(id, titre) {
   const i = CARTES.findIndex(c => c.id === id);
   if (i < 0) return;
@@ -73,7 +73,12 @@ export async function montreNouvelle(id, titre) {
 
 // ----- mes cartes : dans la main, et dans la collection -----
 export async function chargeMesCartes() {
-  const l = await base.liste().catch(() => []);
+  let l;
+  try {
+    l = await base.liste();
+  } catch (e) {
+    return console.error(e); // illisibles pour l'instant : celles déjà dans la main y restent
+  }
   await attendPose();
   const avant = CARTES[courante];
   const rang = RANG[courante] ?? 0;
@@ -136,8 +141,8 @@ export async function chargeMesCartes() {
 function listeMesCartes() {
   const ul = $('perso');
   ul.textContent = '';
+  // par famille, comme dans la main
   for (const c of TRI.filter(i => i >= NB_JEU).map(i => CARTES[i])) {
-    // par famille, comme dans la main
     const li = document.createElement('li');
     const im = document.createElement('img');
     const t = document.createElement('button');
@@ -165,7 +170,11 @@ function listeMesCartes() {
         }, 3000);
         return;
       }
-      await base.efface(c.id);
+      try {
+        await base.efface(c.id);
+      } catch (e) {
+        return alerte('Carte pas supprimée', "Ferme l'app, rouvre-la, puis réessaie.");
+      }
       cartesJouees.delete(c.id);
       gardeCollection();
       chargeMesCartes();

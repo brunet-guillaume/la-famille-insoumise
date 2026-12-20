@@ -44,6 +44,7 @@ export function montreEtiquette() {
 export function placeEtiquette(dt) {
   if (!etiquette.classList.contains('on') || carte < 0) return;
   const place = eventail.places[carte];
+  if (!place) return; // carte supprimée entre-temps
   const marge = largeur / 2 + 8;
   const centre = place.x + decaleAuBord(place.x) + eventail.largeur / 2;
   const versX = Math.max(marge, Math.min(innerWidth - marge, centre));

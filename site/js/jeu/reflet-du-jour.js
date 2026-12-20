@@ -17,11 +17,18 @@ function brille() {
 
 export const prepareReflet = () => setTimeout(brille, 1500);
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !changeDeJour()) return;
+function nouveauJour() {
+  if (document.hidden) return;
+  if (fenetreOuverte) {
+    window.addEventListener('fenetre', () => setTimeout(nouveauJour), { once: true }); // à sa fermeture
+    return;
+  }
+  if (!changeDeJour()) return;
   afficheTitre(courante);
-  if (duJour.i < 0 || fenetreOuverte) return;
+  if (duJour.i < 0) return;
   annuleZoom();
   if (duJour.i !== courante) choisis(duJour.i);
   prepareReflet();
-});
+}
+
+document.addEventListener('visibilitychange', nouveauJour);

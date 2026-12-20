@@ -1,10 +1,10 @@
 // Rendu d'une carte perso, aux cotes des vraies cartes.
 // rendre(donnees) → { image, masque, trop, echelle, hauteur }
 //   donnees : { nom, num, famille: indice 0-6 ou { nom, couleur }, idee, args: [1 à 4 textes], illus }
-//   illus   : { photo: image ou canvas, x, y, zoom, style, traits: [{ c, e, p: [[x, y], …] }], h0 }
+//   illus   : { photo: image ou canvas, x, y, zoom, style, traits: [{ c, e, p: [[x, y], …], plein }], h0 }
 //   masque  : R = fond extérieur, G = pastille du numéro, B = illustration, comme site/cards/NN-mask.png
 
-import { COULEURS, ENCRE, nuances } from './couleurs.js';
+import { COULEURS, ENCRE, nuances, sombre } from './couleurs.js';
 import { dessin, illustration } from './illustration.js';
 
 import {
@@ -259,7 +259,8 @@ export function rendre(d, sur = {}) {
   const mention = 'CARTE PERSO';
   const cm = 17 / capitale(POLICES.famille);
   const wm = largeur(mention, POLICES.famille, cm);
-  cadre(x, C, 1135 - wm - 36, 1692, 1135, 1731, C.fond, 12);
+  // couleur de famille très sombre : un fond plus clair, sinon la mention ne se lit pas
+  cadre(x, C, 1135 - wm - 36, 1692, 1135, 1731, sombre(C.fond) ? C.clair : C.fond, 12);
   noir(1135 - wm - 36, 1692, 1135, 1731, 16);
   x.fillStyle = ENCRE;
   x.font = `${cm}px ${POLICES.famille}`;

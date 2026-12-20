@@ -3,6 +3,7 @@
 import { $, annonce } from '../noyau/dom.js';
 import { prepareMails } from './aide.js';
 import { remplitInfos } from './infos.js';
+import { atelier } from '../perso/atelier.js';
 import { quitteFormulaire } from '../perso/formulaire.js';
 import { oublieLien } from '../partage/recue.js';
 
@@ -22,6 +23,8 @@ export function ouvreFenetre(id) {
 
 export function fermeFenetre() {
   if (!fenetreOuverte) return;
+  if (fenetreOuverte.id === 'creerSheet' && atelier.enregistrement) return; // ce sera fait à la fin
+  if (fenetreOuverte.contains(document.activeElement)) document.activeElement.blur();
   if (fenetreOuverte.id === 'creerSheet') quitteFormulaire();
   if (fenetreOuverte.id === 'recuSheet') oublieLien();
   fenetreOuverte.classList.remove('on');

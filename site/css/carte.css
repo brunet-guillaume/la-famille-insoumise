@@ -26,7 +26,7 @@
   margin-top: 0;
 }
 
-/* deux couches 3D séparées : la carte ne peut jamais traverser la pioche */
+/* deux couches 3D séparées : la carte et celle qui repart vers la main ne peuvent pas se traverser */
 .layer {
   position: absolute;
   inset: 0;
@@ -65,12 +65,12 @@
   will-change: transform;
 }
 
-/* lumière derrière la carte quand on la marque comme jouée : des ombres colorées, sans filtre, donc légères à animer */
+/* lumière derrière la carte pendant le reflet : des ombres colorées, sans filtre, donc légères à animer */
 .lueur {
   position: absolute;
-  inset: 3%;
+  inset: 3%; /* plus petite que la carte : son bord ne doit jamais dépasser */
   border-radius: 4.2% / 3%;
-  opacity: 0; /* plus petite que la carte : son bord ne doit jamais dépasser */
+  opacity: 0;
   pointer-events: none;
   will-change: opacity, transform;
   /* éclaircie, sinon le violet se perd sur le fond */

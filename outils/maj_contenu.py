@@ -54,10 +54,6 @@ SEUIL_GRIS, SEUIL_COULEUR = 12, 25
 AIRES = {'illustration': (12, 37), 'pastille': (0.45, 0.65), 'fond': (15.5, 20.5)}
 ARGUMENTS = (3, 4)
 
-# Fichiers qui changent d'une version à l'autre : toujours retéléchargés par le service worker
-MUTABLES = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png',
-            'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon-32.png']
-
 
 def run(*cmd):
     return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
@@ -216,14 +212,15 @@ def version_cache():
     for f in fichiers[1:]:
         octets = open(f'{SITE}/{f}', 'rb').read()
         h.update(octets)
-        if f not in MUTABLES:
-            empreintes[f] = hashlib.sha1(octets).hexdigest()[:10]
+        empreintes[f] = hashlib.sha1(octets).hexdigest()[:10]
+    empreintes['./'] = empreintes['index.html']
     json.dump(fichiers, open(f'{SITE}/sw-files.json', 'w'))
     sw = open(f'{SITE}/sw.js', encoding='utf-8').read()
-    sw = re.sub(r"const VERSION = 'cartes-[0-9a-z]+';", f"const VERSION = 'cartes-{h.hexdigest()[:10]}';", sw)
-    sw = re.sub(r'const FILES = \[.*?\];', 'const FILES = ' + json.dumps(fichiers) + ';', sw, flags=re.S)
-    sw = re.sub(r'const MUTABLE = \[.*?\];', 'const MUTABLE = ' + json.dumps(MUTABLES).replace('","', '", "') + ';', sw, flags=re.S)
-    sw = re.sub(r'const EMPREINTES = \{.*?\};', 'const EMPREINTES = ' + json.dumps(empreintes) + ';', sw, flags=re.S)
+    for nom, valeur in (('VERSION', f"'cartes-{h.hexdigest()[:10]}'"), ('FILES', json.dumps(fichiers)),
+                        ('EMPREINTES', json.dumps(empreintes))):
+        sw, n = re.subn(rf'const {nom} = .*?;', f'const {nom} = {valeur};', sw, flags=re.S)
+        if n != 1:
+            sys.exit(f'site/sw.js : « const {nom} = … » introuvable, la version du cache n\'a pas été mise à jour.')
     open(f'{SITE}/sw.js', 'w', encoding='utf-8').write(sw)
     print(f'  {len(fichiers)} fichiers en cache, version cartes-{h.hexdigest()[:10]}')
 

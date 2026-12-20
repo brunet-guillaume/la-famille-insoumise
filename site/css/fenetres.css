@@ -1,4 +1,4 @@
-/* fenêtres d'aide et d'infos */
+/* Les fenêtres qui montent du bas de l'écran : cadre, titre, textes. */
 .sheet-bg {
   position: fixed;
   inset: 0;
@@ -31,7 +31,10 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding: 0 22px;
   transform: translateY(105%);
-  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  visibility: hidden; /* fermée : ni le clavier ni un lecteur d'écran n'y entrent */
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.32s;
   user-select: text;
   -webkit-user-select: text;
   max-width: 640px;
@@ -40,6 +43,8 @@
 
 .sheet.on {
   transform: none;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .sheet header {

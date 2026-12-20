@@ -15,18 +15,18 @@ export const FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uTex;
-uniform sampler2D uMask;  // fond extérieur de la carte (hors encadrés)
+uniform sampler2D uMask;  // masque : R = fond extérieur, G = pastille du numéro, B = illustration
 uniform vec2  uTexel;
 uniform vec2  uPtr;     // position de la lumière sur la carte (0..1)
 uniform vec2  uTilt;    // inclinaison (-1..1)
 uniform float uTime;
 uniform float uAspect;  // hauteur / largeur
 uniform float uLarg;    // largeur du canvas en pixels
-uniform vec4  uOn;      // holo, glace, paillettes, relief
+uniform vec4  uOn;      // holo de l'illustration, fond et pastille, paillettes, relief de l'encre
 uniform float uGlare;
 uniform vec4  uBr;      // densité stries, force stries, netteté reflet, vitesse reflet
-uniform float uDust;
-uniform float uBrAng;   // angle des stries (radians)    // quantité de paillettes du fond
+uniform float uDust;    // quantité de paillettes du fond
+uniform float uBrAng;   // angle des stries (radians)
 uniform float uBack;     // 1 quand on voit le dos
 uniform float uRare;     // 1 = foil doré (par défaut) ; 0 = holo arc-en-ciel, récompense d'une famille complète
 uniform float uRareB;    // la même chose derrière le reflet, quand il transforme la carte
@@ -49,7 +49,7 @@ vec3 metalOr(float t){
   vec3 gold = mix(vec3(0.42, 0.22, 0.03), vec3(1.0, 0.72, 0.18), smoothstep(0.0, 0.6, w));
   return mix(gold, vec3(1.45, 1.3, 0.95), smoothstep(0.7, 1.0, w));
 }
-// carte « rare » : l'arc-en-ciel vire à l'or, avec des reflets champagne
+// doré (gRare = 1, le rendu par défaut) : l'arc-en-ciel vire à l'or, avec des reflets champagne
 vec3 spectrum(float t){
   vec3 s = spectrumRaw(t);
   float l = dot(s, vec3(0.333));
@@ -102,7 +102,7 @@ void main(){
     uv.x = 1.0 - uv.x;                    // vu de dos, le plan est inversé
     uv = 0.5 + (uv - 0.5) * 0.98;         // léger zoom pour rogner les bords du visuel
   }
-  // ---------- reflet de validation : il monte du bouton vers le coin opposé ----------
+  // ---------- reflet qui balaie la carte, du coin bas gauche au coin haut droit ----------
   gRare = uRare;
   float eclat = 0.0, halo = 0.0;
   if (uEclat >= 0.0) {
@@ -142,7 +142,7 @@ void main(){
   float vis = max(0.30 + 0.70 * smoothstep(0.03, 0.65, ang), halo);                     // plus visible quand on penche
   vec3 holo = rb * fine * sweep * vis;
 
-  // ---------- calque 2 : motif du fond (3 variantes) ----------
+  // ---------- calque 2 : motif du fond (4 variantes, voir uMode ; l'app utilise la 3) ----------
   vec3 ice = vec3(0.0);
   if (uMode < 0.5) {
     // étoiles en quinconce, comme les ★ de la carte
@@ -239,7 +239,7 @@ void main(){
   tintI = mix(tintI, tintB, uBack);
   sI *= mix(1.0, 0.5, uBack);
   col = mix(col, tintI, sI);
-  // numéro : facettes de glace qui gardent la luminosité de l'encre verte
+  // numéro : facettes de glace
   float vl = max(dot(vor, vec3(0.299, 0.587, 0.114)), 0.06);
   // luminosité fixe : le foil du numéro a le même éclat quelle que soit la couleur de la famille
   vec3 tintV = vor / vl * 0.62 + vor * 0.25 + 0.06;

@@ -1,7 +1,10 @@
 // Le canvas de la grande carte : un seul rectangle, tout le dessin est fait par le shader.
 
-import { $, canvas } from '../noyau/dom.js';
+import { canvas } from '../noyau/dom.js';
+import { memoire } from '../noyau/memoire.js';
+import { recharge } from '../noyau/recharge.js';
 import { reglages } from '../noyau/reglages.js';
+import { alerte } from '../jeu/bandeau.js';
 import { creeProgramme } from './programme.js';
 import { SOMMETS } from './shaders.js';
 
@@ -11,10 +14,20 @@ const OPTIONS = { antialias: false, preserveDrawingBuffer: true };
 export const gl = canvas.getContext('webgl2', OPTIONS) || canvas.getContext('webgl', OPTIONS);
 
 if (!gl) {
-  $('hint').textContent = 'WebGL indisponible';
-  document.body.classList.remove('demarre');
+  const panne = document.querySelector('.panne');
+  panne.textContent =
+    "Les cartes ne peuvent pas s'afficher ici : l'affichage 3D (WebGL) est bloqué. Essaie avec un autre navigateur ou, sur iPhone, vérifie que le mode Isolement est désactivé.";
+  panne.style.animationDelay = '0s';
   throw new Error('WebGL indisponible');
 }
+
+// le téléphone a repris la mémoire de la carte graphique : il faut tout redessiner, donc recharger la page
+canvas.addEventListener('webglcontextlost', () => {
+  const avant = memoire.lit('lfi-gl', 0);
+  memoire.ecrit('lfi-gl', Date.now());
+  if (Date.now() - avant > 60000) recharge();
+  else alerte("L'affichage s'est arrêté", "Ferme l'app, puis rouvre-la.");
+});
 
 const { programme, u } = creeProgramme(gl, SOMMETS);
 export const uniformes = u;

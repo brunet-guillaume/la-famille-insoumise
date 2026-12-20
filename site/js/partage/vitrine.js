@@ -174,6 +174,7 @@ export function creeScene({ face, masque, or, perso }, l, fois = 2) {
     x,
     // px, py : inclinaison (-1 à 1), comme au doigt ; temps : scintillement ; eclat : avancée du reflet, ou -1
     pose(px, py, temps, eclat, angle) {
+      if (gl.isContextLost()) throw new Error('affichage 3D perdu'); // sinon l'image serait vide
       const { lumiere } = EFFETS;
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sommets(px, py, angle)), gl.DYNAMIC_DRAW);
       gl.clearColor(0, 0, 0, 0);

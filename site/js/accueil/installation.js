@@ -6,8 +6,6 @@ import { $ } from '../noyau/dom.js';
 import { memoire } from '../noyau/memoire.js';
 import { ouvreFenetre } from '../fenetres/fenetres.js';
 
-// Seulement dans un navigateur qui sait installer l'app, jamais dans l'app installée, et plus jamais après la
-// croix.
 const barre = $('install');
 
 const installee =
@@ -15,8 +13,8 @@ const installee =
   ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches);
 
 let refusee = installee || memoire.lit('lfi-install', '') === 'non';
-let invite = null;
-let minuteur = 0; // invite : la vraie fenêtre d'installation, fournie par Chrome
+let invite = null; // la vraie fenêtre d'installation, fournie par Chrome
+let minuteur = 0;
 
 const glisser = () => {
   document.body.classList.add('glisse');

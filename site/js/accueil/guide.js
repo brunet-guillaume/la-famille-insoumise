@@ -117,7 +117,7 @@ function termine(merci) {
   if (!merci) {
     bulle.classList.remove('on');
     minuteur = setTimeout(() => {
-      bulle.hidden = true;
+      if (!bulle.classList.contains('astuce')) bulle.hidden = true;
     }, 300);
     return;
   }
@@ -129,7 +129,9 @@ function termine(merci) {
   bulle.hidden = false;
   bulle.offsetWidth;
   bulle.classList.add('on');
-  minuteur = setTimeout(termine, 4200);
+  minuteur = setTimeout(() => {
+    if (!bulle.classList.contains('astuce')) termine(); // une astuce a pu prendre la place
+  }, 4200);
 }
 
 const etapeFaite = k => {
@@ -167,12 +169,12 @@ window.addEventListener('pointerup', () => {
 window.addEventListener('fenetre', e => {
   if (enCours < 0 || !ETAPES[enCours].fenetre) return;
   const k = enCours;
-  // refermée pour de bon, pas remplacée par une autre
   if (e.detail === ETAPES[k].fenetre) {
     ouverte = true;
     bulle.classList.remove('on');
     doigt.classList.add('pause');
   } else if (!e.detail && ouverte) {
+    // refermée pour de bon, pas remplacée par une autre
     setTimeout(() => {
       if (!fenetreOuverte) etapeFaite(k);
     }, 350);

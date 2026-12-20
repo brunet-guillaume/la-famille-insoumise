@@ -1,4 +1,5 @@
-/* « Crée ta carte » */
+/* « Crée ta carte », la carte reçue par un lien, la liste « Mes cartes », et les boutons, onglets et anneau
+   d'attente communs aux fenêtres. */
 .bouton {
   display: flex;
   align-items: center;
@@ -137,12 +138,12 @@
   margin-top: 16px;
 }
 
+/* carte perso : rien à voir avec le kit */
 #infoSheet:not(.mienne) :is(.modif, #modifBtn),
 #infoSheet.mienne :is(.kit, .signal) {
   display: none;
 }
 
-/* carte perso : rien à voir avec le kit */
 #infoSheet:not(.mienne) .actions {
   grid-template-columns: 1fr;
 }
@@ -200,7 +201,7 @@
   cursor: zoom-out;
 }
 
-/* clavier ouvert : la fenêtre occupe juste la partie visible de l'écran, le titre défile et laisse sa place (--vt, --vh : voir « clavier » plus bas) */
+/* clavier ouvert : la fenêtre occupe juste la partie visible de l'écran, le titre défile et laisse sa place (--vt, --vh : voir js/perso/clavier.js) */
 .creer.clavier {
   --marge: max(env(safe-area-inset-top), 8px);
   top: calc(var(--vt) + var(--marge));
@@ -772,26 +773,6 @@ body.zoomed .info {
 
 .hand {
   transition: opacity 0.2s;
-}
-
-.phead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.phead span {
-  display: flex;
-  gap: 6px;
-}
-
-.groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 4px 20px;
 }
 
 @media (min-width: 900px) and (min-height: 640px) {

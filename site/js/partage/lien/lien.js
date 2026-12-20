@@ -39,7 +39,7 @@ function parcourt(f, c, gris) {
   r.illus.style = STYLES_LIEN[n(STYLES_LIEN.indexOf(i.style), 40)] ?? 'dessin';
   r.illus.traits = codeDessin(f, i.traits);
   if (f.code(m, 159, gris ? 1 : 0)) {
-    // budget : le lien entier doit rester sous 4 000 caractères, la limite d'un message Telegram
+    // budget : le lien entier doit rester sous 4 000 caractères, pour tenir dans un message Telegram (4 096 au plus)
     const fin = /^(|leger)$/.test(i.style) ? 2200 : 1600;
     const h = Math.round((r.illus.h0 * LARGEUR_PHOTO) / 1013);
     r.illus.gris = codePhoto(f, LARGEUR_PHOTO, h, gris, Math.max(700, Math.min(fin, 2880 - f.passes())));

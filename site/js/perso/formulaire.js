@@ -4,17 +4,11 @@ import { CARTES } from '../donnees/cartes.js';
 import { $, respire, texteBouton } from '../noyau/dom.js';
 import { creeMenu } from '../noyau/menus.js';
 import { gardeReglages, reglages } from '../noyau/reglages.js';
+import { alerte } from '../jeu/bandeau.js';
 import { courante } from '../jeu/navigation.js';
 import { fermeFenetre, ouvreFenetre } from '../fenetres/fenetres.js';
 
-import {
-  dessineApercu,
-  donneesCarte,
-  ecriture,
-  gardeBrouillon,
-  minuteurApercu,
-  minuteurBrouillon,
-} from './apercu.js';
+import { dessineApercu, donneesCarte, ecriture, gardeBrouillon, minuteurBrouillon } from './apercu.js';
 
 import {
   atelier,
@@ -47,20 +41,34 @@ import { compression, montreOnglet, oubliePhoto, ouvrePhoto, restyle, vignettes 
 import { afficheArguments, ajusteHauteur } from './textes.js';
 import { colle } from '../partage/recue.js';
 
+let ouverture = 0; // change à chaque ouverture ou fermeture : arrête une ouverture encore en cours
+
 export async function ouvreFormulaire(id) {
   ouvreFenetre('creerSheet');
+  const demande = ++ouverture;
   await ecriture;
+  if (demande !== ouverture) return;
   oubliePhoto();
   atelier.effaces = null;
   atelier.carte = null;
   fenetreCreer.classList.add('prepare');
   atelier.sansPolice = false;
-  const [c] = await Promise.all([
-    base.lit(id || 'brouillon').catch(() => null),
-    CartePerso.charge().catch(() => {
-      atelier.sansPolice = true;
-    }),
-  ]);
+  let c;
+  try {
+    [c] = await Promise.all([
+      base.lit(id || 'brouillon'),
+      CartePerso.charge().catch(() => {
+        atelier.sansPolice = true;
+      }),
+    ]);
+    if (id && !c) throw new Error('carte introuvable');
+  } catch (e) {
+    // surtout pas de formulaire vide : il remplacerait le brouillon
+    if (demande !== ouverture) return;
+    fermeFenetre();
+    return alerte('Création impossible', "Tes cartes ne peuvent pas être lues. Ferme l'app, puis rouvre-la.");
+  }
+  if (demande !== ouverture) return;
   atelier.carte = c || carteVierge();
   delete atelier.carte.image;
   delete atelier.carte.masque;
@@ -70,11 +78,10 @@ export async function ouvreFormulaire(id) {
   choixFamille.jointe = null;
   choixFamille.depart = id ? { groupe: groupeCarte(), num: atelier.carte.num } : null;
   if (atelier.carte.illus.photo) {
-    try {
-      atelier.photo = { photo: await ouvrePhoto(atelier.carte.illus.photo) };
-    } catch (e) {
-      atelier.carte.illus.photo = null;
-    }
+    const photo = await ouvrePhoto(atelier.carte.illus.photo).catch(() => null);
+    if (demande !== ouverture) return;
+    if (photo) atelier.photo = { photo };
+    else atelier.carte.illus.photo = null;
   }
   $('creerTitle').textContent = id ? 'Modifier ta carte' : 'Crée ta carte';
   atelier.carte.nom = majusculesNom(atelier.carte.nom);
@@ -133,91 +140,108 @@ export async function ouvreFormulaire(id) {
   fenetreCreer.classList.remove('prepare');
 }
 
-$('cForm').addEventListener('submit', async e => {
+// renvoie le champ à remplir et le message, ou null si tout est là
+function ceQuiManque() {
+  const { carte } = atelier;
+  const { jointe } = choixFamille;
+  if (!carte.nom.trim()) return [$('cNom'), 'Il manque le nom de ton personnage.'];
+  if (!carte.idee.trim()) return [$('cIdee'), 'Il manque ce que pense ton personnage.'];
+  if (carte.famille === 'perso' && !carte.famNom.trim()) {
+    return [$('cFamTxt'), 'Il manque le nom de la famille.'];
+  }
+  if (jointe && inventees().some(f => f.groupe !== jointe.groupe && f.groupe === clefFamille(carte.famNom))) {
+    return [$('cFamTxt'), 'Tu as déjà une autre famille avec ce nom.'];
+  }
+  if (!carte.args.some(a => a.trim())) {
+    return [$('cArgs').querySelector('textarea'), 'Il faut au moins un argument.'];
+  }
+  return null;
+}
+
+$('cForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (!atelier.carte) return;
-  const manque = !atelier.carte.nom.trim()
-    ? ['cNom', 'Il manque le nom de ton personnage.']
-    : !atelier.carte.idee.trim()
-      ? ['cIdee', 'Il manque ce que pense ton personnage.']
-      : atelier.carte.famille === 'perso' && !atelier.carte.famNom.trim()
-        ? ['cFamTxt', 'Il manque le nom de la famille.']
-        : choixFamille.jointe &&
-            inventees().some(
-              f => f.groupe !== choixFamille.jointe.groupe && f.groupe === clefFamille(atelier.carte.famNom),
-            )
-          ? ['cFamTxt', 'Tu as déjà une autre famille avec ce nom.']
-          : !atelier.carte.args.some(a => a.trim())
-            ? ['cArgs', 'Il faut au moins un argument.']
-            : null;
+  if (!atelier.carte || atelier.enregistrement) return;
+  const manque = ceQuiManque();
   if (manque) {
-    (manque[0] === 'cArgs' ? $('cArgs').querySelector('textarea') : $(manque[0])).focus();
+    manque[0].focus();
     $('cAlerte').textContent = atelier.rappel = manque[1];
     return;
   }
-  clearTimeout(minuteurApercu);
-  clearTimeout(minuteurBrouillon);
-  $('cSauve').disabled = true;
-  texteBouton('cSauve', 'Enregistrement…', true);
-  await respire(); // le message s'affiche avant le calcul en pleine qualité
-  await compression;
+  atelier.enregistrement = enregistreCarte();
+});
+
+// pendant l'enregistrement, la fenêtre ne répond plus et reste ouverte (voir fermeFenetre) : rien ne doit
+// changer avant la fin
+async function enregistreCarte() {
   const nouvelle = atelier.carte.id === 'brouillon';
+  const id = nouvelle ? 'c' + Date.now().toString(36) : atelier.carte.id;
+  let probleme = '';
+  atelier.rappel = '';
+  fenetreCreer.inert = true;
+  texteBouton('cSauve', 'Enregistrement…', true);
   try {
-    const id = nouvelle ? 'c' + Date.now().toString(36) : atelier.carte.id;
-    const meme =
-      atelier.carte.famille === 'perso' &&
-      choixFamille.invente &&
-      inventees().find(f => f.groupe === clefFamille(atelier.carte.famNom));
-    // nom d'une famille qui existe déjà : mêmes lettres, même couleur
-    if (meme) Object.assign(atelier.carte, { famNom: meme.nom, famCouleur: meme.couleur });
-    const { numChoisi, famChange, famDe, ...c } = atelier.carte;
-    const l = [
-      await dessineImages(
-        {
-          ...c,
-          nom: majusculesNom(atelier.carte.nom),
-          idee: atelier.carte.idee.trim(),
-          famNom: majusculePhrase(atelier.carte.famNom),
-          args: atelier.carte.args.filter(a => a.trim()),
-          id,
-        },
-        donneesCarte(false, true),
-      ),
-    ];
-    // nouveau nom ou nouvelle couleur : toute la famille suit
-    if (famChange) {
-      for (const q of parente()) {
-        texteBouton('cSauve', `Famille : ${l.length} / ${parente().length}`, true);
-        await respire();
-        const { image, masque, mini, ...d } = await base.lit(q.id);
-        l.push(
-          await redessine({
-            ...d,
-            famNom: majusculePhrase(atelier.carte.famNom),
-            famCouleur: atelier.carte.famCouleur,
-          }),
-        );
-      }
+    await respire(); // le message s'affiche avant le calcul en pleine qualité
+    await compression;
+    probleme = atelier.rappel; // la photo n'a pas pu être gardée
+    if (!probleme) {
+      await ecritCarte(id);
+      await ecriture;
+      if (nouvelle) await base.efface('brouillon').catch(() => {});
+      await chargeMesCartes();
     }
-    await base.ecrit(...l);
-    // l'ancien nom n'existe plus
-    if (famChange) {
-      reglages.masquees = reglages.masquees.filter(g => g !== choixFamille.jointe.groupe);
-      gardeReglages();
-    }
-    if (nouvelle) await base.efface('brouillon');
-    atelier.carte = null;
-    oubliePhoto();
-    await chargeMesCartes();
-    fermeFenetre();
-    montreNouvelle(id, nouvelle && 'Ta carte est prête !');
-  } catch (err) {
-    $('cAlerte').textContent =
+  } catch (e) {
+    probleme =
       "La carte n'a pas pu être enregistrée : la mémoire du navigateur est pleine ou bloquée (navigation privée).";
   }
-  $('cSauve').disabled = false;
+  atelier.enregistrement = null;
+  fenetreCreer.inert = false;
   texteBouton('cSauve', 'Enregistrer ma carte');
-});
+  if (probleme) {
+    $('cAlerte').textContent = atelier.rappel = probleme;
+    return;
+  }
+  atelier.carte = null;
+  oubliePhoto();
+  fermeFenetre();
+  montreNouvelle(id, nouvelle && 'Ta carte est prête !');
+}
+
+async function ecritCarte(id) {
+  const meme =
+    atelier.carte.famille === 'perso' &&
+    choixFamille.invente &&
+    inventees().find(f => f.groupe === clefFamille(atelier.carte.famNom));
+  // nom d'une famille qui existe déjà : mêmes lettres, même couleur
+  if (meme) Object.assign(atelier.carte, { famNom: meme.nom, famCouleur: meme.couleur });
+  const { numChoisi, famChange, famDe, ...c } = atelier.carte;
+  const famNom = majusculePhrase(c.famNom);
+  const cartes = [
+    await dessineImages(
+      {
+        ...c,
+        nom: majusculesNom(c.nom),
+        idee: c.idee.trim(),
+        famNom,
+        args: c.args.filter(a => a.trim()),
+        id,
+      },
+      donneesCarte(false, true),
+    ),
+  ];
+  // nouveau nom ou nouvelle couleur : toute la famille suit
+  const autres = famChange ? parente() : [];
+  for (const q of autres) {
+    texteBouton('cSauve', `Famille : ${cartes.length} / ${autres.length}`, true);
+    await respire();
+    const { image, masque, mini, ...d } = await base.lit(q.id);
+    cartes.push(await redessine({ ...d, famNom, famCouleur: c.famCouleur }));
+  }
+  await base.ecrit(...cartes);
+  if (!famChange) return;
+  // l'ancien nom n'existe plus
+  reglages.masquees = reglages.masquees.filter(g => g !== choixFamille.jointe.groupe);
+  gardeReglages();
+}
 
 $('modifBtn').addEventListener('click', () => {
   const id = CARTES[courante].id;
@@ -239,7 +263,7 @@ $('cVue').addEventListener('click', () => {
 });
 
 export function quitteFormulaire() {
-  if (fenetreCreer.contains(document.activeElement)) document.activeElement.blur();
+  ouverture++;
   $('cVue').classList.remove('grand');
   if (!atelier.carte) return;
   clearTimeout(minuteurBrouillon);
