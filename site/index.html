@@ -476,6 +476,10 @@
   @keyframes doigtMain { 0% { opacity: 0; translate: -90px 0; scale: 1.3; } 15% { opacity: 1; translate: -90px 0; scale: 1; } 75% { opacity: 1; translate: 90px 0; scale: 1; } 90%, 100% { opacity: 0; translate: 90px 0; scale: 1.3; } }
   @keyframes doigtPenche { 0% { opacity: 0; translate: 0 0; scale: 1.3; } 12% { opacity: 1; translate: 0 0; scale: 1; } 35% { translate: -70px -20px; } 70% { translate: 70px 24px; opacity: 1; scale: 1; } 88%, 100% { opacity: 0; translate: 70px 24px; scale: 1.3; } }
   @keyframes doigtTouche { 0%, 20% { opacity: 0; scale: 1.5; } 45% { opacity: 1; scale: 1; } 55% { opacity: 1; scale: .84; } 85%, 100% { opacity: 0; scale: 1.5; } }
+  /* autour d'un bouton : un anneau à sa taille, pour laisser voir l'icône */
+  .doigt.vise { background: none; margin: 0; border-radius: 999px; box-shadow: 0 0 0 5px rgba(255,255,255,.14), 0 4px 18px rgba(0,0,0,.3); animation: doigtVise 1.5s ease-in-out infinite; }
+  @keyframes doigtVise { 0%, 100% { opacity: .95; scale: 1; } 50% { opacity: .55; scale: 1.13; } }
+  .guide.astuce { pointer-events: none; padding: 13px 18px; } .guide.astuce div { display: none; }
   body.sobre .doigt:not(.pause) { animation: none; opacity: .9; }
   @media (prefers-reduced-motion: reduce) { .guide { transition: none; } }
   body.zoomed :is(.guide, .doigt) { opacity: 0; pointer-events: none; }
@@ -767,7 +771,7 @@
   <button role="menuitem" data-q="hd">Haute qualité<small>environ 16 Mo</small></button>
 </div></div>
 <div class="doigt" id="doigt" hidden></div>
-<div class="guide" id="guide" hidden><b role="status"></b><div><i aria-hidden="true"><span></span><span></span><span></span></i><button type="button">Passer</button></div></div>
+<div class="guide" id="guide" hidden><b role="status"></b><div><i aria-hidden="true"></i><button type="button">Passer</button></div></div>
 <div class="sheet-bg" id="sheetBg"></div>
 <section class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <header><h2 id="helpTitle">Comment ça marche</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -2658,6 +2662,7 @@ const Vitrine = (() => {
     // l'annonce et les confettis attendent que la carte ait fini de se transformer
     changeCol(() => { const c = cle(cur); played.has(c) ? played.delete(c) : played.add(c); }, visible ? 2100 : 0);
     if (visible && played.has(cle(cur))) lancerEclat(!avant && holo(cur));
+    if (played.has(cle(cur))) annonce('jouee', cur);
   };
   boutonsJoue.forEach(b => {
     b.addEventListener('click', () => { togglePlayed(); b.classList.remove('pop'); if (played.has(cle(cur))){ b.offsetWidth; b.classList.add('pop'); } });
@@ -2763,6 +2768,8 @@ const Vitrine = (() => {
     creer.prepareLien(c);
     renderCol();
   }
+  // « fenetre » (ouverte ou fermée) et « jouee » : écoutés par les premiers gestes et les astuces
+  const annonce = (nom, detail) => window.dispatchEvent(new CustomEvent(nom, { detail }));
   function showSheet(id){
     if (id === 'infoSheet') fillInfo();
     majSignal();
@@ -2770,12 +2777,14 @@ const Vitrine = (() => {
     openSheet.scrollTop = 0;
     openSheet.classList.add('on'); sheetBg.classList.add('on');
     openSheet.querySelector('[data-close]').focus({ preventScroll: true });
+    annonce('fenetre', id);
   }
   function hideSheet(){
     if (!openSheet) return;
     if (openSheet.id === 'creerSheet') creer.quitte();
     if (openSheet.id === 'recuSheet') creer.oublieLien();
     openSheet.classList.remove('on'); sheetBg.classList.remove('on'); openSheet = null;
+    annonce('fenetre', '');
   }
   document.getElementById('helpBtn').addEventListener('click', () => showSheet('helpSheet'));
   document.getElementById('prevBtn').addEventListener('click', () => go(-1));
@@ -3775,52 +3784,108 @@ const Vitrine = (() => {
     JOUR = j; label(cur); if (j.i >= 0 && !openSheet){ resetZoom(); if (j.i !== cur) select(j.i); setTimeout(brille, 1500); }
   });
 
-  // ---------- premier lancement : trois gestes à faire, l'un après l'autre ----------
-  const lanceGuide = (() => {
-    const $ = id => document.getElementById(id), bulle = $('guide'), doigt = $('doigt'), souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // ---------- premier lancement : des gestes à faire, l'un après l'autre ----------
+  const bulle = document.getElementById('guide'), doigt = document.getElementById('doigt');
+  // entoure un bouton avec l'anneau, et rapproche la bulle sans la faire sortir de l'écran
+  function entoure(b){
+    const r = b.getBoundingClientRect(), m = 5, demi = bulle.offsetWidth / 2 + 16;
+    bulle.style.left = Math.min(Math.max(r.left + r.width / 2, demi), innerWidth - demi) + 'px';
+    Object.assign(doigt.style, { left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px' });
+  }
+  const guide = (() => {
+    const $ = id => document.getElementById(id), souris = matchMedia('(hover: hover) and (pointer: fine)').matches, touche = souris ? 'Clique sur' : 'Touche';
+    // geste : mouvement du doigt ; cible : bouton entouré ; fenetre : l'étape est faite quand on l'a ouverte puis refermée ; haut : bulle en haut de la carte
     const ETAPES = [
-      ['main', souris ? 'Passe la souris sur la main, puis clique sur une carte' : 'Glisse ton doigt sur la main, puis lâche sur une carte'],
-      ['penche', souris ? 'Bouge la souris sur la carte : elle penche' : 'Glisse ton doigt sur la carte : elle penche'],
-      ['touche', souris ? 'Clique dessus pour la retourner' : 'Touche-la pour la retourner']
+      { geste: 'main', texte: souris ? 'Passe la souris sur la main, puis clique sur une carte' : 'Glisse ton doigt sur la main, puis lâche sur une carte' },
+      { geste: 'penche', texte: souris ? 'Bouge la souris sur la carte : elle penche' : 'Glisse ton doigt sur la carte : elle penche' },
+      { geste: 'touche', texte: souris ? 'Clique dessus pour la retourner' : 'Touche-la pour la retourner' },
+      { cible: 'infoBtn', fenetre: 'infoSheet', haut: true, texte: `${touche} le i pour lire les arguments en grand` },
+      { cible: 'rechBtn', fenetre: 'rechSheet', texte: `Un mot entendu à table ? ${touche} la loupe pour trouver la carte qui répond` },
+      { cible: 'playQuick', texte: `Tu l'as sortie à table ? ${souris ? 'Clique' : 'Touche'} ici pour la marquer comme jouée` },
+      { cible: 'colBtn', fenetre: 'colSheet', haut: true, suite: true, texte: `${touche} les points : ta collection, et les familles à compléter` }   // suite : même point que l'étape d'avant
     ];
-    let n = -1, chemin = 0, avant = null, dos = 0, minuteur = 0;
+    const POINTS = ETAPES.filter(e => !e.suite).length;
+    let n = -1, chemin = 0, avant = null, dos = 0, minuteur = 0, ouverte = false;
+    bulle.querySelector('i').append(...Array.from({ length: POINTS }, () => document.createElement('span')));
+
     function place(){
       if (n < 0) return;
-      const c = scene.getBoundingClientRect(), m = handEl.getBoundingClientRect();
-      bulle.style.bottom = innerHeight - c.bottom + 16 + 'px';
-      doigt.style.left = innerWidth / 2 + 'px'; doigt.style.top = (n ? c.top + c.height * .42 : m.top + 70 + H.th * .4) + 'px';
+      const { geste, cible, haut } = ETAPES[n], carte = scene.getBoundingClientRect(), main = handEl.getBoundingClientRect();
+      bulle.style.top = haut ? $('partBtn').getBoundingClientRect().bottom + 14 + 'px' : 'auto';
+      bulle.style.bottom = haut ? 'auto' : innerHeight - carte.bottom + 16 + 'px';
+      if (cible) return entoure($(cible));
+      bulle.style.left = '';
+      Object.assign(doigt.style, { width: '', height: '', left: innerWidth / 2 + 'px', top: (geste === 'main' ? main.top + 70 + H.th * .4 : carte.top + carte.height * .42) + 'px' });
     }
     function etape(k){
-      n = k; chemin = 0; avant = null; dos = flipTarget; clearTimeout(minuteur);
-      bulle.hidden = doigt.hidden = false; bulle.classList.remove('on'); doigt.className = 'doigt pause';
+      if (ETAPES[k].cible === 'playQuick' && played.has(cle(cur))) k++;   // déjà jouée : rien à marquer
+      n = k; chemin = 0; avant = null; dos = flipTarget; ouverte = false; clearTimeout(minuteur);
+      bulle.hidden = doigt.hidden = false; bulle.classList.remove('on', 'fin', 'astuce'); doigt.className = 'doigt pause';
       minuteur = setTimeout(() => {
-        bulle.querySelector('b').textContent = ETAPES[k][1]; bulle.querySelectorAll('i span').forEach((s, q) => s.classList.toggle('on', q <= k));
-        bulle.classList.remove('fin'); place(); bulle.offsetWidth; bulle.classList.add('on'); doigt.className = 'doigt ' + ETAPES[k][0];
+        const e = ETAPES[k], points = ETAPES.slice(0, k + 1).filter(q => !q.suite).length;
+        bulle.querySelector('b').textContent = e.texte; bulle.querySelectorAll('i span').forEach((s, q) => s.classList.toggle('on', q < points));
+        place(); bulle.offsetWidth; bulle.classList.add('on'); doigt.className = 'doigt ' + (e.geste || 'vise');
       }, k ? 650 : 50);
     }
     function fini(merci){
       n = -1; clearTimeout(minuteur); doigt.hidden = true; store.set('lfi-accueil', 'vu');
       if (!merci){ bulle.classList.remove('on'); minuteur = setTimeout(() => { bulle.hidden = true; }, 300); return; }
-      bulle.querySelector('b').textContent = 'À toi de jouer ! Cherche un sujet avec la loupe, crée ta carte avec le +.'; bulle.classList.add('fin');
+      bulle.querySelector('b').textContent = 'À toi de jouer ! Pour revoir les gestes : le ? en haut à gauche.'; bulle.classList.add('fin');
+      bulle.style.left = ''; bulle.style.top = 'auto'; bulle.style.bottom = innerHeight - scene.getBoundingClientRect().bottom + 16 + 'px'; bulle.hidden = false; bulle.offsetWidth; bulle.classList.add('on');
       minuteur = setTimeout(fini, 4200);
     }
-    const suite = k => { if (n === k) k < 2 ? etape(k + 1) : fini(true); };
+    const suite = k => { if (n === k) k + 1 < ETAPES.length ? etape(k + 1) : fini(true); };
+
     bulle.querySelector('button').addEventListener('click', () => fini());
     handEl.addEventListener('pointerup', () => suite(0));
     // pencher : assez de chemin parcouru sur la carte, au doigt ou à la souris
-    stage.addEventListener('pointermove', e => { if (n !== 1 || !(dragging || e.pointerType === 'mouse')) return; if (avant) chemin += Math.hypot(e.clientX - avant[0], e.clientY - avant[1]); avant = [e.clientX, e.clientY]; if (souris && chemin > 500) suite(1); });
-    window.addEventListener('pointerdown', () => { if (n >= 0) doigt.classList.add('pause'); });
+    stage.addEventListener('pointermove', e => {
+      if (n !== 1 || !(dragging || e.pointerType === 'mouse')) return;
+      if (avant) chemin += Math.hypot(e.clientX - avant[0], e.clientY - avant[1]);
+      avant = [e.clientX, e.clientY]; if (souris && chemin > 500) suite(1);
+    });
+    window.addEventListener('pointerdown', () => { if (n >= 0 && ETAPES[n].geste) doigt.classList.add('pause'); });
     window.addEventListener('pointerup', () => {
-      if (n < 0) return; avant = null; setTimeout(() => doigt.classList.remove('pause'), 900);
+      if (n < 0 || !ETAPES[n].geste) return;
+      avant = null; setTimeout(() => doigt.classList.remove('pause'), 900);
       if (n === 1 && chemin > 60) suite(1); else if (n === 2) setTimeout(() => { if (flipTarget !== dos) suite(2); }, 60);
     });
+    window.addEventListener('fenetre', e => {
+      if (n < 0 || !ETAPES[n].fenetre) return; const k = n;
+      if (e.detail === ETAPES[k].fenetre){ ouverte = true; bulle.classList.remove('on'); doigt.classList.add('pause'); }
+      else if (!e.detail && ouverte) setTimeout(() => { if (!openSheet) suite(k); }, 350);   // refermée pour de bon, pas remplacée par une autre
+    });
+    window.addEventListener('jouee', () => { if (n < 0 || ETAPES[n].cible !== 'playQuick') return; const k = n; bulle.classList.remove('on'); doigt.classList.add('pause'); setTimeout(suite, 1900, k); });   // après le reflet
     window.addEventListener('resize', place);
-    return () => { fini(); hideSheet(); if (flipTarget) doFlip(); setTimeout(etape, 450, 0); };
+    return { lance(){ fini(); hideSheet(); if (flipTarget) doFlip(); setTimeout(etape, 450, 0); }, get actif(){ return n >= 0; } };
   })();
-  document.getElementById('guideBtn').addEventListener('click', lanceGuide);
+  document.getElementById('guideBtn').addEventListener('click', guide.lance);
   if (['lfi-accueil', 'lfi-played', 'lfi-reglages', 'lfi-install', 'lfi-app'].every(k => store.get(k, null) === null) && parLien < 0){
-    const quand = () => openSheet || anim || eclat ? setTimeout(quand, 600) : lanceGuide();   // pas par-dessus une carte reçue, ni pendant le reflet du jour ; et pas si on vient lire la carte d'un lien
+    const quand = () => openSheet || anim || eclat ? setTimeout(quand, 600) : guide.lance();   // pas par-dessus une carte reçue, ni pendant le reflet du jour ; et pas si on vient lire la carte d'un lien
     setTimeout(quand, 2200);
+  }
+
+  // ---------- astuces : une petite bulle au bon moment, une seule fois chacune ----------
+  {
+    // apres : nombre de cartes jouées à partir duquel l'astuce se montre
+    const ASTUCES = [
+      { id: 'partage', cible: 'partBtn', apres: 1, texte: 'Elle a fait mouche ? Envoie-la à tes proches' },
+      { id: 'cree', cible: 'plusBtn', apres: 3, texte: "Une idée reçue qui n'est pas dans le jeu ? Crée ta carte" }
+    ];
+    const vues = new Set(store.get('lfi-astuces', [])), vue = id => { vues.add(id); store.set('lfi-astuces', [...vues]); };
+    let minuteur = 0;
+    const ferme = () => { if (!bulle.classList.contains('astuce')) return; clearTimeout(minuteur); bulle.classList.remove('on'); doigt.hidden = true; minuteur = setTimeout(() => { if (bulle.classList.contains('astuce')) bulle.hidden = true; }, 300); };
+    function montreAstuce(a){
+      if (guide.actif || openSheet || document.querySelector('.toast.on')) return;   // pas le moment : ce sera à la prochaine carte jouée
+      vue(a.id); const b = document.getElementById(a.cible), r = b.getBoundingClientRect(), haut = r.top < innerHeight / 2;
+      bulle.hidden = doigt.hidden = false; bulle.className = 'guide astuce'; bulle.querySelector('b').textContent = a.texte;
+      bulle.style.top = haut ? r.bottom + 14 + 'px' : 'auto'; bulle.style.bottom = haut ? 'auto' : innerHeight - r.top + 14 + 'px';
+      entoure(b); bulle.offsetWidth; bulle.classList.add('on'); doigt.className = 'doigt vise'; clearTimeout(minuteur); minuteur = setTimeout(ferme, 7000);
+    }
+    window.addEventListener('jouee', () => { const a = ASTUCES.find(q => !vues.has(q.id) && played.size >= q.apres); if (a && !guide.actif) setTimeout(montreAstuce, 2600, a); });
+    window.addEventListener('pointerdown', ferme); window.addEventListener('fenetre', ferme); window.addEventListener('resize', ferme);
+    for (const a of ASTUCES) document.getElementById(a.cible).addEventListener('click', () => vue(a.id));   // déjà trouvé : plus rien à dire
+    document.getElementById('partageBtn').addEventListener('click', () => vue('partage'));
   }
 
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', hideSheet));
