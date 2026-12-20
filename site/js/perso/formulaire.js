@@ -23,6 +23,7 @@ import {
 
 import { base } from './base.js';
 import { compose } from './cadre.js';
+import { etatCarte } from './changements.js';
 
 import {
   afficheFamille,
@@ -137,6 +138,7 @@ export async function ouvreFormulaire(id) {
     compose();
     dessineApercu(false);
   }
+  if (id) atelier.depart = etatCarte();
   fenetreCreer.classList.remove('prepare');
 }
 
@@ -264,6 +266,7 @@ $('cVue').addEventListener('click', () => {
 
 export function quitteFormulaire() {
   ouverture++;
+  atelier.depart = null;
   $('cVue').classList.remove('grand');
   if (!atelier.carte) return;
   clearTimeout(minuteurBrouillon);

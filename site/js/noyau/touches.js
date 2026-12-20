@@ -1,11 +1,20 @@
 // Raccourcis du clavier. Chargé en dernier : Échap ferme d'abord un petit menu (voir menus.js), puis la fenêtre.
 
+import { $ } from './dom.js';
 import { avance } from '../jeu/navigation.js';
 import { retourne } from '../gestes/inclinaison.js';
-import { fenetreOuverte, fermeFenetre } from '../fenetres/fenetres.js';
+import { demandeFermeture, fenetreOuverte } from '../fenetres/fenetres.js';
 import { ouvreRecherche } from '../fenetres/recherche.js';
 
-window.addEventListener('keydown', e => e.key === 'Escape' && fermeFenetre(), true);
+window.addEventListener(
+  'keydown',
+  e => {
+    if (e.key !== 'Escape' || !fenetreOuverte || $('quitte').open) return;
+    e.preventDefault(); // sinon la même touche refermerait aussitôt la question
+    demandeFermeture();
+  },
+  true,
+);
 
 // un bouton cliqué à la souris ne reste pas choisi : espace rappuierait dessus au lieu de retourner la carte
 window.addEventListener('click', e => {

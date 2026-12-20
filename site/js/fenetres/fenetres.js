@@ -4,6 +4,7 @@ import { $, annonce } from '../noyau/dom.js';
 import { prepareMails } from './aide.js';
 import { remplitInfos } from './infos.js';
 import { atelier } from '../perso/atelier.js';
+import { changementsPerdus } from '../perso/changements.js';
 import { quitteFormulaire } from '../perso/formulaire.js';
 import { oublieLien } from '../partage/recue.js';
 
@@ -33,8 +34,25 @@ export function fermeFenetre() {
   annonce('fenetre', '');
 }
 
-voile.addEventListener('click', () => fermeFenetre());
-document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => fermeFenetre()));
+// fermée à la main (croix, à côté, Échap) : on demande d'abord si des changements seraient perdus
+const question = $('quitte');
+
+export function demandeFermeture() {
+  if (question.open) return;
+  const perdus = fenetreOuverte?.id === 'creerSheet' && changementsPerdus();
+  if (perdus && question.showModal) question.showModal();
+  else fermeFenetre();
+}
+
+$('quitteOui').addEventListener('click', () => {
+  question.close();
+  fermeFenetre();
+});
+$('quitteNon').addEventListener('click', () => question.close());
+question.addEventListener('click', e => e.target === question && question.close()); // à côté
+
+voile.addEventListener('click', demandeFermeture);
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', demandeFermeture));
 
 for (const id of ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet', 'reglSheet', 'rechSheet']) {
   const el = $(id);

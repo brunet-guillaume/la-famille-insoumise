@@ -5,6 +5,7 @@ import * as CartePerso from './modele.js';
 
 export const atelier = {
   carte: null, // la carte en cours ; null une fois enregistrée
+  depart: null, // une carte déjà enregistrée, telle qu'elle était à l'ouverture (voir changements.js)
   enregistrement: null, // promesse, le temps d'enregistrer la carte
   photo: null, // sa photo, prête à dessiner : { photo: canvas, x, y, zoom, style }
   hauteur: 467, // hauteur du cadre de l'illustration : elle dépend de la longueur des textes

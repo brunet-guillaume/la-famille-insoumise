@@ -775,6 +775,52 @@ body.zoomed .info {
   transition: opacity 0.2s;
 }
 
+/* « Fermer sans enregistrer ? » */
+.quitte {
+  width: min(86vw, 340px);
+  box-sizing: border-box;
+  padding: 0; /* tout ce qui n'est pas le contenu est « à côté » */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background: var(--fenetre);
+  color: var(--texte);
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.quitte::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.quitte div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 22px 18px 18px;
+}
+
+.quitte :is(b, p) {
+  grid-column: 1 / -1;
+}
+
+.quitte b {
+  font-size: 19px;
+}
+
+.quitte p {
+  margin: -4px 0 10px;
+  font-size: 15px;
+  opacity: 0.75;
+}
+
+.quitte .bouton {
+  padding-inline: 10px;
+}
+
+#quitteNon {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
 @media (min-width: 900px) and (min-height: 640px) {
   .sheet.creer {
     max-width: 980px;
