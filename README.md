@@ -15,6 +15,7 @@ Adaptation numérique **non officielle** du jeu des 7 familles de la France inso
 - **Fenêtre i** : l'idée reçue et les arguments de la carte en grand.
 - **Ma collection** : on marque les cartes jouées. Une famille complète passe du doré à l'holo arc-en-ciel.
 - **Crée ta carte** : famille existante ou inventée, arguments, dessin au doigt et photo transformée en illustration. Les cartes restent sur l'appareil et portent la mention « Carte perso ». On les partage en image, en GIF animé, ou par un lien qui contient toute la carte, sans serveur.
+- **Réglages** : familles affichées dans la main, place des cartes perso, reflets qui suivent l'inclinaison du téléphone, effets allégés, moins d'animations, sauvegarde et restauration dans un fichier.
 - **Hors-ligne et installable** sur l'écran d'accueil (iPhone et Android). Les mises à jour se font toutes seules.
 
 Tout tient dans une seule page (`site/index.html`), sans framework ni étape de compilation.

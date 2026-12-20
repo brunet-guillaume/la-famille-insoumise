@@ -196,9 +196,12 @@
   .nav { top: 50%; margin-top: -20px; }
   #prevBtn { left: calc(env(safe-area-inset-left) + 6px); }
   #nextBtn { right: calc(env(safe-area-inset-right) + 6px); }
-  /* « Crée ta carte » : au bord de l'écran, sous la flèche de droite ; hauteur réglée par placeNav */
-  #plusBtn { right: calc(env(safe-area-inset-right) + 6px); transition: opacity .25s, scale .18s; }
-  #plusBtn:active { scale: .92; }
+  body.seule .nav { display: none; }   /* une seule carte dans la main */
+  /* réglages et « Crée ta carte » : au bord de l'écran, sous les flèches ; hauteur réglée par placeNav */
+  #reglBtn { left: calc(env(safe-area-inset-left) + 6px); }
+  #plusBtn { right: calc(env(safe-area-inset-right) + 6px); }
+  #reglBtn, #plusBtn { transition: opacity .25s, scale .18s; }
+  :is(#reglBtn, #plusBtn):active { scale: .92; }
   #plusBtn svg { transition: rotate .25s cubic-bezier(.3,.7,.3,1); } #plusBtn[aria-expanded=true] svg { rotate: 45deg; }
   .menu { position: fixed; inset: 0; z-index: 8; visibility: hidden; transition: visibility 0s .18s; }
   .menu.on { visibility: visible; transition-delay: 0s; }
@@ -348,8 +351,8 @@
   }
   /* quand la barre arrive ou s'en va, la carte et ses boutons glissent au lieu de sauter */
   body.glisse .scene { transition: width .35s, top .35s, margin-left .35s; }
-  body.glisse .nav, body.glisse #plusBtn, body.glisse .playq { transition: top .35s, opacity .25s, border-color .35s, scale .18s; }
-  @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse #plusBtn, body.glisse .playq { transition: none; } }
+  body.glisse .nav, body.glisse #plusBtn, body.glisse #reglBtn, body.glisse .playq { transition: top .35s, opacity .25s, border-color .35s, scale .18s; }
+  @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse #plusBtn, body.glisse #reglBtn, body.glisse .playq { transition: none; } }
   /* écran Ma collection */
   .fams { list-style: none; padding: 0; margin: 10px 0 0; }
   .fams li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.08); }
@@ -363,6 +366,41 @@
   .fams li.done .t { font-weight: 650; }
   .reset { margin-top: 20px; width: 100%; padding: 12px; border-radius: 999px; border: 1px solid rgba(255,90,90,.35); background: transparent; color: #ff8d8d; font: 600 15px/1.2 system-ui; cursor: pointer; }
   .reset.sure { background: #d33; color: #fff; border-color: #d33; }
+  /* réglages */
+  .regl { --fc: rgba(255,255,255,.6); }
+  .regl .titre { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; font-weight: 600; }
+  .regl .titre button { padding: 4px 0; border: 0; background: none; color: inherit; font: 500 14px/1.2 system-ui; opacity: .7; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .regl .titre:not(:first-of-type) { margin-top: 22px; }
+  .puces { display: flex; flex-wrap: wrap; gap: 8px; }
+  .puces button {
+    display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px 10px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.14);
+    background: none; color: inherit; font: 600 14.5px/1.2 system-ui; text-align: left; cursor: pointer;
+  }
+  .puces i { flex: none; box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--c); }
+  .puces button, .puces i { transition: border-color .2s, background .2s, color .2s; }
+  .puces [aria-pressed=true] { border-color: var(--c); background: rgba(255,255,255,.06); }
+  .puces [aria-pressed=true] i { background: var(--c); }
+  .puces [aria-pressed=false] { color: rgba(255,255,255,.5); }
+  .regl .onglets { margin: 0; }
+  .bascule { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.08); font: 600 16.5px/1.3 system-ui; cursor: pointer; }
+  .bascule[hidden] { display: none; }
+  .sheet h3 + .bascule:not([hidden]), .sheet h3 + [hidden] + .bascule { border-top: 0; padding-top: 4px; }
+  .bascule small { display: block; margin-top: 3px; font: 400 14px/1.4 system-ui; opacity: .65; }
+  .bascule input {
+    appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; margin: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.2); transition: background .22s, border-color .22s;
+  }
+  .bascule input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: var(--texte); opacity: .6; transition: translate .22s cubic-bezier(.3,.7,.3,1), background .22s, opacity .22s; }
+  .bascule input:checked { background: var(--texte); border-color: var(--texte); }
+  .bascule input:checked::before { translate: 20px 0; background: var(--fenetre); opacity: 1; }
+  .bascule input:disabled { opacity: .5; cursor: default; }
+  :is(.puces button, .onglets button, .bascule input):focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; }
+  #sauveNote { scroll-margin-bottom: calc(44px + env(safe-area-inset-bottom)); }   /* au-dessus du fondu du bas */
+  .regl .deux .bouton { border-width: 1.5px; border-color: rgba(255,255,255,.3); }
+  @media (prefers-reduced-motion: reduce) { .puces button, .puces i, .bascule input, .bascule input::before { transition: none; } }
+  /* effets allégés : le flou derrière les boutons est recalculé à chaque image, car la carte bouge dessous */
+  body.leger :is(.tbtn, .playq, .install, .tip, .menu div) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(body.leger, body.sobre) .hand i.rare::before { animation: none; }
   /* annonce + confettis */
   .toast {
     position: fixed; left: 50%; top: 42%; z-index: 30; transform: translate(-50%, -50%) scale(.9);
@@ -512,9 +550,9 @@
   .creer .lien { margin: 8px 0 0; padding: 8px 0; border: 0; background: none; color: var(--lien); font: 600 15px/1.2 system-ui; cursor: pointer; }
   .creer .alerte { margin: 0; font-size: 15px; line-height: 1.4; color: #ffb37a; }
   .creer .alerte:empty { display: none; }
-  .creer .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 9px 0 12px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); }
-  .creer .onglets button { padding: 9px; border: 1.5px solid transparent; border-radius: 999px; background: none; color: inherit; opacity: .6; font: 600 15px/1.2 system-ui; cursor: pointer; transition: border-color .2s, opacity .2s; }
-  .creer .onglets [aria-selected=true] { border-color: var(--fc); background: rgba(255,255,255,.06); opacity: 1; }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 9px 0 12px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); }
+  .onglets button { padding: 9px; border: 1.5px solid transparent; border-radius: 999px; background: none; color: inherit; opacity: .6; font: 600 15px/1.2 system-ui; cursor: pointer; transition: border-color .2s, opacity .2s; }
+  .onglets :is([aria-selected=true], [aria-checked=true]) { border-color: var(--fc); background: rgba(255,255,255,.06); opacity: 1; }
   .creer .planche { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
   .creer .planche.cadre { cursor: grab; } .creer .planche.cadre:active { cursor: grabbing; }
   .creer #cChoisir { margin-top: 12px; }
@@ -623,6 +661,7 @@
 <div class="hand" id="hand"></div>
 <button class="tbtn" id="helpBtn" aria-label="Aide">?</button>
 <button class="playq" id="playQuick"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
+<button class="tbtn" id="reglBtn" aria-label="Réglages"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6.48 3.08L6.83 1.20L9.17 1.20L9.52 3.08L10.40 3.44L11.98 2.37L13.63 4.02L12.56 5.60L12.92 6.48L14.80 6.83L14.80 9.17L12.92 9.52L12.56 10.40L13.63 11.98L11.98 13.63L10.40 12.56L9.52 12.92L9.17 14.80L6.83 14.80L6.48 12.92L5.60 12.56L4.02 13.63L2.37 11.98L3.44 10.40L3.08 9.52L1.20 9.17L1.20 6.83L3.08 6.48L3.44 5.60L2.37 4.02L4.02 2.37L5.60 3.44z"/><circle cx="8" cy="8" r="2.1"/></svg></button>
 <button class="tbtn" id="plusBtn" aria-label="Ajouter une carte" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button class="tbtn" id="infoBtn" aria-label="Texte de la carte">i</button>
 <button class="tbtn nav" id="prevBtn" aria-label="Carte précédente"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -657,11 +696,13 @@
   </ul>
   <h3>Crée ta carte</h3>
   <ul class="plain">
-    <li><b>Créer</b> : le bouton <b>+</b> sous la grande carte, puis <b>Créer une carte</b>. Choisis une famille ou invente la tienne, écris tes arguments, puis dessine ou ajoute une photo. Ta carte se range au bout de ta main.</li>
+    <li><b>Créer</b> : le bouton <b>+</b> sous la grande carte, puis <b>Créer une carte</b>. Choisis une famille ou invente la tienne, écris tes arguments, puis dessine ou ajoute une photo. Ta carte se range au bout de ta main, ou avec sa famille si tu préfères (dans les réglages).</li>
     <li><b>Modifier ou partager</b> : le bouton <b>i</b> quand ta carte est au centre. Elle part en image, en GIF animé ou par un lien. Toute personne qui a le lien peut ouvrir la carte et l'ajouter aux siennes.</li>
     <li><b>Recevoir une carte</b> : ouvre le lien. Sur iPhone, il s'ouvre toujours dans Safari : touche <b>Envoyer dans l'app</b>, puis, dans l'app, <b>+</b> et <b>Coller une carte reçue</b>.</li>
-    <li><b>Où sont mes cartes ?</b> Seulement sur ton appareil, rien n'est stocké en ligne. Supprimer l'app ou effacer les données du navigateur les efface aussi.</li>
+    <li><b>Où sont mes cartes ?</b> Seulement sur ton appareil, rien n'est stocké en ligne. Supprimer l'app ou effacer les données du navigateur les efface aussi : pour les garder, fais une sauvegarde dans les réglages.</li>
   </ul>
+  <h3>Réglages</h3>
+  <p>La roue crantée, à gauche sous la grande carte : choisis les familles à garder dans ta main et la place de tes cartes perso, fais bouger les reflets en penchant ton téléphone, allège les effets si l'app rame, et sauvegarde ta collection dans un fichier.</p>
   <h3 id="aideIphone">Installer l'app sur iPhone</h3>
   <ol>
     <li>Ouvre la page dans <b>Safari</b>.</li>
@@ -706,6 +747,25 @@
   <div class="deux"><button class="bouton" id="creerBtn">Crée ta carte</button><button class="bouton" id="collerBtn">Coller un lien</button></div>
   <div class="colle" id="colle" hidden><label><span id="colleTxt" role="status"></span><textarea id="colleChamp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…"></textarea></label></div>
   <button class="reset" id="resetBtn">Remettre la collection à zéro</button>
+</section>
+<section class="sheet regl" id="reglSheet" role="dialog" aria-modal="true" aria-labelledby="reglTitle">
+  <header><h2 id="reglTitle">Réglages</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+  <h3>Ma main</h3>
+  <p class="titre"><span id="rFamTxt">Familles affichées</span><button type="button" id="rTout" hidden>Tout afficher</button></p>
+  <div class="puces" id="rFams" role="group" aria-labelledby="rFamTxt"></div>
+  <p class="note" id="rFamNote" role="status" hidden>Garde au moins une famille dans ta main.</p>
+  <p class="titre"><span id="rPersoTxt">Cartes perso</span></p>
+  <div class="onglets" id="rPerso" role="radiogroup" aria-labelledby="rPersoTxt"><button type="button" role="radio" data-v="fin">Au bout de la main</button><button type="button" role="radio" data-v="famille">Avec leur famille</button></div>
+  <p class="note" id="rPersoNote"></p>
+  <h3>Reflets et animations</h3>
+  <label class="bascule" id="rGyroLigne" hidden><span>Pencher le téléphone<small id="rGyroNote"></small></span><input type="checkbox" role="switch" id="rGyro"></label>
+  <label class="bascule"><span>Effets allégés<small>Si l'app rame : la carte est un peu moins nette, mais plus fluide.</small></span><input type="checkbox" role="switch" id="rLeger"></label>
+  <label class="bascule"><span>Moins d'animations<small id="rCalmeNote"></small></span><input type="checkbox" role="switch" id="rCalme"></label>
+  <h3>Sauvegarde</h3>
+  <p style="margin-top:0">Un fichier avec tes cartes perso, ta collection et tes réglages. Garde-le pour changer de téléphone ou réinstaller l'app.</p>
+  <div class="deux"><button type="button" class="bouton" id="sauveBtn"><i class="anneau"></i><span>Sauvegarder</span></button><button type="button" class="bouton" id="restaureBtn"><i class="anneau"></i><span>Restaurer</span></button></div>
+  <input type="file" id="restaureFichier" accept=".json,application/json" hidden>
+  <p class="note" id="sauveNote" role="status"></p>
 </section>
 <section class="sheet recu" id="recuSheet" role="dialog" aria-modal="true" aria-labelledby="recuTitle">
   <header><h2 id="recuTitle">Une carte pour toi</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -1851,6 +1911,18 @@ const Vitrine = (() => {
       inp.addEventListener('input', () => { S[k] = parseFloat(inp.value); show(); save(); if (k === 'thick') { buildEdge(); if (typeof layoutPile === 'function') layoutPile(); } });
     }));
   }
+  const store = {
+    get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  // ---------- réglages de l'app (bouton en face du +) ----------
+  // masquees : familles absentes de la main, de 0 à 6 ou nom d'une famille inventée ; perso : 'fin' de la main, ou avec leur 'famille'
+  const lisReglages = o => ({
+    masquees: Array.isArray(o?.masquees) ? o.masquees.filter(g => typeof g === 'string' || (g >= 0 && g < 7)) : [],
+    perso: o?.perso === 'famille' ? 'famille' : 'fin', gyro: o?.gyro === true, leger: o?.leger === true, calme: o?.calme === true
+  });
+  const R = lisReglages(store.get('lfi-reglages', {}));
+  const moinsAnime = matchMedia('(prefers-reduced-motion: reduce)'), sobre = () => R.calme || moinsAnime.matches;   // le réglage du téléphone compte aussi
   // tranche de la carte : des couches empilées en profondeur, en carton crème
   function buildEdge(){
     const th = S.thick, n = Math.min(24, Math.round(th * 2.5));
@@ -1935,6 +2007,18 @@ const Vitrine = (() => {
   const cache = new Map();
   const loaded = new Map();   // textures déjà prêtes : utilisables immédiatement, sans attendre une promesse   // carte -> Promise<{front, mask}>
   const NB = CARDS.length;    // les cartes du jeu ; au-delà, dans CARDS et TEXTS, ce sont les cartes perso
+  // ---------- ordre de la main ----------
+  // CARDS ne change jamais d'ordre ; MAIN donne les cartes affichées, de gauche à droite, et RANG la place de chacune (rien si sa famille est masquée)
+  const groupe = i => i < NB ? Math.floor(i / 6) : CARDS[i].g;
+  let TRI = [], MAIN = [], RANG = [];
+  function ordonne(){
+    const inventees = [...new Set(CARDS.slice(NB).map(c => c.g).filter(g => typeof g === 'string'))];   // après les 7, dans l'ordre de leur création
+    const fam = i => { const g = groupe(i); return typeof g === 'string' ? 7 + inventees.indexOf(g) : g; }, bout = i => i >= NB && R.perso === 'fin' ? 1 : 0;
+    TRI = CARDS.map((_, i) => i).sort((a, b) => bout(a) - bout(b) || fam(a) - fam(b) || a - b);
+    MAIN = TRI.filter(i => !R.masquees.includes(groupe(i))); if (!MAIN.length) MAIN = TRI;   // jamais une main vide
+    RANG = []; MAIN.forEach((i, r) => { RANG[i] = r; });
+  }
+  ordonne();
   async function imagesDe(c){
     if (!c.id) return Promise.all([loadImg(`cards/${pad(c.p)}.jpg`), loadImg(`cards/${pad(c.p)}-mask.png`)]);
     const d = await perso.lit(c.id), urls = [d.image, d.masque].map(b => URL.createObjectURL(b));
@@ -1959,21 +2043,21 @@ const Vitrine = (() => {
   loadImg(BACK_SRC).then(im => { gl.activeTexture(gl.TEXTURE0); backTex = makeTex(im, true); });
   gl.uniform1i(u.tex, 0);
   gl.uniform1i(u.mask, 1);
-  let cur = 0, shownTex = null;
-  let chosen = 0;   // carte choisie dans la main : change tout de suite, sans attendre l'animation
-  const wrap = i => (i + CARDS.length) % CARDS.length;
+  let cur = MAIN[0], shownTex = null;
+  let chosen = cur;   // carte choisie dans la main : change tout de suite, sans attendre l'animation
+  const voisine = (i, d) => MAIN[(RANG[i] + d + MAIN.length) % MAIN.length];
   function show(i){
     return loadCard(i).then(t => {
       shownTex = t;
       voisines(i);
     });
   }
-  const voisines = i => [1, -1].forEach(d => loadCard(wrap(i + d)).catch(() => {}));
+  const voisines = i => [1, -1].forEach(d => loadCard(voisine(i, d)).catch(() => {}));
   show(cur).then(() => { label(cur); thumbs[cur].classList.add('sel'); });
 
   function resize(){
     const r = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, R.leger ? 1.5 : 2.5);
     // zoomée, la carte gagne en netteté, mais on plafonne pour garder l'animation fluide sur iPhone
     const k = Math.min(dpr, 2000 / r.width);
     const w = Math.round(r.width * k), h = Math.round(r.height * k);
@@ -1986,7 +2070,7 @@ const Vitrine = (() => {
   // ---------- entrées ----------
   let target = { x: 0, y: 0 };            // inclinaison visée (-1..1)
   let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 };
-  let lastInput = -1e9, dragging = false, gyroOn = false, gyroBase = null;
+  let lastInput = -1e9, dragging = false, gyroOn = false;
   let flip = 0, flipVel = 0, flipTarget = 0, down = null;
   const doFlip = () => { if (!anim && !ghostAnim) flipTarget = flipTarget === 0 ? 180 : 0; };
   document.getElementById('flipBtn')?.addEventListener('click', doFlip);
@@ -1998,10 +2082,14 @@ const Vitrine = (() => {
   const handEl = document.getElementById('hand');
   handEl.innerHTML = CARDS.map(c => `<i style="background-image:url(thumbs/${pad(c.p)}.jpg)"></i>`).join('');
   const thumbs = [...handEl.children];
-  thumbs.forEach((el, i) => { el.style.zIndex = String(i); el.style.setProperty('--d', `${-(i % 6) * 0.15}s`); });   // l'ordre de la main ne change jamais ; décalage de la bordure qui tourne
+  function rangeMain(){
+    thumbs.forEach((el, i) => { const r = RANG[i]; el.hidden = r == null; if (r != null){ el.style.zIndex = String(r); el.style.setProperty('--d', `${-(r % 6) * 0.15}s`); } });   // --d : décalage de la bordure qui tourne
+    document.body.classList.toggle('seule', MAIN.length < 2);
+  }
+  rangeMain();
   const H = { base: [], m: CARDS.map(() => 0), px: null, tw: 60, th: 85, active: false };
   function layoutHand(){
-    const W = innerWidth, n = CARDS.length;
+    const W = innerWidth, n = MAIN.length;
     // agrandissement des grands écrans (même seuil que dans le CSS)
     H.k = W >= 900 && innerHeight >= 640 ? Math.max(1.15, Math.min(1.8, innerHeight / 740)) : 1;
     document.documentElement.style.setProperty('--k', H.k);
@@ -2009,10 +2097,14 @@ const Vitrine = (() => {
     H.th = Math.round(H.tw * 1749 / 1241);
     document.documentElement.style.setProperty('--tw', H.tw + 'px');
     document.documentElement.style.setProperty('--th', H.th + 'px');
-    const pad0 = 10, step = (W - H.tw - pad0 * 2) / (n - 1);
-    H.base = CARDS.map((c, i) => {
-      const t = i / (n - 1) - 0.5;
-      return { x: pad0 + i * step, y: t * t * 4 * 22, a: t * 26 };   // arc + rotation de l'éventail
+    // toute la largeur quand la main est pleine ; avec peu de cartes, un éventail plus petit, au centre, où elles se chevauchent encore
+    const pad0 = 10, large = W - H.tw - pad0 * 2;
+    H.pas = n > 1 ? Math.min(large / (n - 1), H.tw * 0.62) : 1;
+    const x0 = (W - H.tw - H.pas * (n - 1)) / 2;
+    H.base = [];
+    MAIN.forEach((i, r) => {
+      const x = x0 + r * H.pas, t = (x - pad0) / large - 0.5;
+      H.base[i] = { x, y: t * t * 4 * 22, a: t * 26 };   // arc + rotation de l'éventail
     });
   }
   layoutHand();
@@ -2021,11 +2113,10 @@ const Vitrine = (() => {
     if (!H.sh) H.sh = CARDS.map(() => 0);
     if (!H.up) H.up = CARDS.map(() => 0);
     // position du doigt exprimée en « index de carte » (fractionnaire)
-    const n = CARDS.length, step = n > 1 ? H.base[1].x - H.base[0].x : 1;
-    const f = H.px == null ? null : (H.px - H.base[0].x - H.tw / 2) / step;
-    thumbs.forEach((el, i) => {
-      const b = H.base[i];
-      const k = f == null ? 0 : i - f;
+    const f = H.px == null ? null : (H.px - H.base[MAIN[0]].x - H.tw / 2) / H.pas;
+    MAIN.forEach((i, r) => {
+      const el = thumbs[i], b = H.base[i];
+      const k = f == null ? 0 : r - f;
       // seule la carte sous le doigt se lève (les voisines à peine)
       const goal = f == null ? 0 : Math.exp(-(k * k) / 0.22);
       // les voisines s'écartent pour lui laisser la place, de moins en moins loin
@@ -2042,11 +2133,11 @@ const Vitrine = (() => {
   }
   // la carte la plus proche du doigt
   const nearest = () => {
-    let best = 0, bd = 1e9;
+    let best = MAIN[0], bd = 1e9;
     H.base.forEach((b, i) => { const d = Math.abs(b.x + H.tw / 2 - H.px); if (d < bd){ bd = d; best = i; } });
     return best;
   };
-  const place = i => i < NB ? `${CARDS[i].f} · ${i + 1}\u00a0/\u00a0${NB}` : `Mes cartes · ${i - NB + 1}\u00a0/\u00a0${CARDS.length - NB}`;
+  const place = i => i < NB ? `${CARDS[i].f} · ${i + 1}\u00a0/\u00a0${NB}` : `${CARDS[i].f} · carte\u00a0perso`;
   const tip = document.getElementById('tip');
   let tipIdx = -1;
   const T = { x: null, y: 0, w: 0, fin: 0 };   // place de l'étiquette
@@ -2151,7 +2242,21 @@ const Vitrine = (() => {
       voisines(i);
     } else show(i).then(done, () => { anim = null; chosen = old; thumbs[i].classList.remove('sel'); thumbs[old].classList.add('sel'); });   // image illisible : l'ancienne carte revient
   }
-  const go = dir => select(wrap(cur + dir));
+  // change la carte du centre sans animation : sa famille vient d'être masquée, ou la carte modifiée
+  async function auCentre(i, avant){
+    cur = chosen = i; thumbs.forEach((el, q) => el.classList.toggle('sel', q === i));
+    if (CARDS[i] !== avant){ const tex = await loadCard(i).catch(() => null); if (tex && cur === i && !anim){ shownTex = tex; flip = flipVel = flipTarget = 0; } }
+    if (cur === i) voisines(i);
+    label(cur); renderCol();
+  }
+  const pose = async () => { while (anim || ghostAnim) await new Promise(ok => setTimeout(ok, 60)); };   // attend que la carte soit posée
+  // après un réglage : la carte du centre reste, sauf si elle n'est plus dans la main
+  async function refaitMain(){
+    await pose();
+    const r = RANG[cur] ?? 0; ordonne(); rangeMain(); layoutHand(); drawHand(0);
+    await auCentre(RANG[cur] == null ? MAIN[Math.min(r, MAIN.length - 1)] : cur, CARDS[cur]);
+  }
+  const go = dir => select(voisine(cur, dir));
   function arrivePose(a){
     const p = Math.max(0, Math.min(1, a.t / a.dur)), e = backOut(p), f = a.from;
     return { x: lerp(f.x, 0, e), y: lerp(f.y, 0, easeOut(p)) - Math.sin(Math.PI * p) * 30, z: 0,
@@ -2245,30 +2350,36 @@ const Vitrine = (() => {
   stage.addEventListener('pointercancel', end);
   stage.addEventListener('pointerleave', end);
 
+  // ---------- pencher le téléphone (réglage) ----------
+  // Seules les variations comptent, et la carte revient doucement au centre quand on garde la pose : rien à recalibrer.
+  const G = { x: 0, y: 0, b: null, g: 0, t: 0 };
   function onOrient(e){
     if (e.beta == null) return;
-    if (!gyroBase) gyroBase = { b: e.beta, g: e.gamma };
-    const gx = (e.gamma - gyroBase.g) / S.gyro, gy = (e.beta - gyroBase.b) / S.gyro;
-    if (!dragging){
-      target.x = Math.max(-1, Math.min(1, gx));
-      target.y = Math.max(-1, Math.min(1, gy));
+    const t = performance.now(), dt = (t - G.t) / 1000, db = e.beta - G.b, dg = e.gamma - G.g, borne = v => Math.max(-1, Math.min(1, v));
+    if (G.b != null && dt < 1 && Math.abs(db) < 40 && Math.abs(dg) < 40){   // au-delà, ce sont les angles qui ont basculé, pas le téléphone
+      const droit = Math.min(1, Math.abs(Math.cos(e.beta * Math.PI / 180)) * 3), retour = Math.exp(-dt / 6);   // téléphone à la verticale : gauche-droite devient imprécis
+      G.x = borne(G.x * retour + dg / S.gyro * droit); G.y = borne(G.y * retour + db / S.gyro);
     }
-    lastInput = performance.now();
+    G.b = e.beta; G.g = e.gamma; G.t = t; gyroOn = true;
+    if (!dragging){ target.x = G.x; target.y = G.y; }
   }
-  document.getElementById('gyro')?.addEventListener('click', async () => {
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
-        const s = await DeviceOrientationEvent.requestPermission();
-        if (s !== 'granted') throw new Error('refusé');
-      }
-      window.addEventListener('deviceorientation', onOrient);
-      gyroOn = true; gyroBase = null;
-      document.getElementById('gyro').textContent = 'Gyroscope actif · recalibrer';
-      document.getElementById('hint').textContent = 'Penche le téléphone';
-    } catch (err) {
-      document.getElementById('hint').textContent = 'Gyroscope indisponible ici — glisse le doigt';
-    }
-  });
+  const D = window.DeviceOrientationEvent;
+  // renvoie '' si le capteur répond, sinon 'refus' ou 'absent' ; erreur si l'iPhone attend un toucher pour demander l'autorisation
+  async function gyroMarche(){
+    if (!D) return 'absent';
+    if (D.requestPermission && await D.requestPermission() !== 'granted') return 'refus';
+    window.addEventListener('deviceorientation', onOrient);
+    for (let k = 0; k < 15 && !gyroOn; k++) await new Promise(ok => setTimeout(ok, 100));
+    if (gyroOn) return '';
+    gyroArret(); return 'absent';
+  }
+  function gyroArret(){ window.removeEventListener('deviceorientation', onOrient); gyroOn = false; G.b = null; G.x = G.y = 0; if (!dragging) target.x = target.y = 0; }
+  // à l'ouverture de l'app : tout de suite si possible, sinon au premier toucher
+  if (R.gyro){
+    const essai = () => gyroMarche().then(r => { fini(); if (r === 'refus'){ R.gyro = false; store.set('lfi-reglages', R); } }, () => {});
+    const fini = () => ['touchend', 'click'].forEach(n => window.removeEventListener(n, essai, true));
+    ['touchend', 'click'].forEach(n => window.addEventListener(n, essai, true)); essai();
+  }
 
   // ---------- zoom : pincement (iPhone), molette ou pincement du trackpad (ordinateur) ----------
   const Z = { z: 1, x: 0, y: 0, tz: 1, tx: 0, ty: 0 };
@@ -2342,10 +2453,6 @@ const Vitrine = (() => {
   const famOf = i => i < NB ? Math.floor(i / 6) : -1;   // les cartes perso ne comptent pas dans les 7 familles
   const cle = i => i < NB ? i : CARDS[i].id;            // ce qui est noté dans « lfi-played »
   const famColor = f => TEXTS[f * 6].c;
-  const store = {
-    get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  };
   let played = new Set(store.get('lfi-played', []));
   let famManual = new Set(store.get('lfi-fam', []));
   const famCount = f => [0, 1, 2, 3, 4, 5].filter(k => played.has(f * 6 + k)).length;
@@ -2435,12 +2542,12 @@ const Vitrine = (() => {
   function toast(title, txt, ms, big){
     toastEl.querySelector('b').textContent = title; toastEl.querySelector('span').textContent = txt;
     toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), ms);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (sobre()) return;
     const dpr = Math.min(2, devicePixelRatio || 1); cf.width = innerWidth * dpr; cf.height = innerHeight * dpr; cfx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cols = FAMS.map((_, f) => famColor(f)).concat(['#f3c95e', '#ffffff']);
     // deux canons, de chaque côté en bas, qui visent le haut de l'écran ; trois salves quand les 7 familles sont complètes
     const h = innerHeight, portee = Math.min(innerWidth, 900), hasard = (a, b) => a + Math.random() * (b - a);
-    for (let salve = 0; salve < (big ? 3 : 1); salve++) for (let k = 0; k < (big ? 180 : 220); k++){
+    for (let salve = 0; salve < (big ? 3 : 1); salve++) for (let k = 0; k < (big ? 180 : 220) / (R.leger ? 3 : 1); k++){
       const cote = k % 2 ? 1 : -1;
       parts.push({
         x: innerWidth / 2 + cote * portee * 0.52, y: h * 0.8, attente: salve * 0.7 + hasard(0, 0.18),
@@ -2556,8 +2663,8 @@ const Vitrine = (() => {
     const pq = document.getElementById('playQuick');
     largeurJoue();   // la taille du texte dépend de l'écran
     const bh = pq.offsetHeight || 36;
-    const pt = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2), plus = document.getElementById('plusBtn');
-    pq.style.top = pt + 'px'; plus.style.top = pt + (bh - plus.offsetHeight) / 2 + 'px';
+    const pt = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2), coins = [document.getElementById('reglBtn'), document.getElementById('plusBtn')];
+    pq.style.top = pt + 'px'; coins.forEach(b => b.style.top = pt + (bh - b.offsetHeight) / 2 + 'px');
   }
 
   // ---------- barre « Installer l'app » ----------
@@ -2624,7 +2731,7 @@ const Vitrine = (() => {
   // au retour en portrait, iOS ne donne les bonnes dimensions qu'après son animation : on replace tout plusieurs fois
   const replacer = () => { scrollTo(0, 0); layoutHand(); placeNav(); };
   matchMedia('(orientation: portrait)').addEventListener('change', () => {
-    gyroBase = null;   // l'inclinaison de référence n'est plus la même
+    G.b = null;   // les angles repartent de la nouvelle position
     [0, 150, 450, 900].forEach(ms => setTimeout(replacer, ms));
   });
   window.visualViewport?.addEventListener('resize', () => { if (!document.activeElement?.matches('input, textarea')) replacer(); });   // iOS se recale parfois sans prévenir la fenêtre ; pas pendant la frappe, sinon le champ repart sous le clavier
@@ -2973,8 +3080,12 @@ const Vitrine = (() => {
       await perso.ecrit({ ...c, cree: c.cree || Date.now(), maj: Date.now(), image, masque, mini });
     }
     // elle sort de la main vers le centre, puis le reflet et l'annonce
-    function arrive(id, titre, texte){
-      const i = CARDS.findIndex(c => c.id === id); if (i < 0) return; if (i !== cur) select(i);
+    const ouVa = f => R.perso === 'famille' && typeof f === 'number' ? 'dans ta main, avec le reste de sa famille' : 'au bout de ta main';   // f : 0 à 6, sinon une famille inventée
+    async function arrive(id, titre){
+      const i = CARDS.findIndex(c => c.id === id); if (i < 0) return;
+      let texte = `Elle est ${ouVa(groupe(i))}.`;
+      if (RANG[i] == null){ R.masquees = R.masquees.filter(g => g !== groupe(i)); store.set('lfi-reglages', R); await refaitMain(); texte += ' Sa famille est de nouveau affichée.'; }
+      if (i !== cur) select(i);
       if (!titre) return;
       setTimeout(() => { if (cur === i && !anim) lancerEclat(false); }, 800);
       setTimeout(toast, 2700, titre, texte, 2600, false);
@@ -2992,46 +3103,44 @@ const Vitrine = (() => {
         await range({ ...E, nom: E.nom.trim(), idee: E.idee.trim(), famNom: E.famNom.trim(), args: E.args.filter(a => a.trim()), id }, donnees(false, true));
         if (nouvelle) await perso.efface('brouillon');
         E = null; oublie(); await mesCartes(); hideSheet();
-        arrive(id, nouvelle && 'Ta carte est prête !', 'Elle est au bout de ta main, sur cet appareil.');
+        arrive(id, nouvelle && 'Ta carte est prête !');
       } catch (err) { $('cAlerte').textContent = "La carte n'a pas pu être enregistrée : la mémoire du navigateur est pleine ou bloquée (navigation privée)."; }
       $('cSauve').disabled = false; bouton('cSauve', 'Enregistrer ma carte');
     });
 
-    // ----- mes cartes : au bout de la main, et dans la collection -----
+    // ----- mes cartes : dans la main, et dans la collection -----
     async function mesCartes(){
       const l = await perso.liste().catch(() => []);
-      while (anim || ghostAnim) await new Promise(ok => setTimeout(ok, 60));
-      const avant = CARDS[cur], anciennes = CARDS.slice(NB);
+      await pose();
+      const avant = CARDS[cur], rang = RANG[cur] ?? 0, anciennes = CARDS.slice(NB);
       CARDS.length = TEXTS.length = thumbs.length = NB;
       for (const c of l){
         let k = anciennes.find(a => a.id === c.id && a.maj === c.maj);   // pas modifiée : on garde son image déjà prête
         if (!k){
           const el = document.createElement('i'), url = URL.createObjectURL(c.mini);
           el.style.backgroundImage = `url(${url})`; el.classList.toggle('played', played.has(c.id)); el.classList.toggle('rare', played.has(c.id));
-          k = { id: c.id, maj: c.maj, n: c.nom, f: c.famille === 'perso' ? c.famNom : CARDS[c.famille * 6].f, el, url };
+          k = { id: c.id, maj: c.maj, n: c.nom, f: c.famille === 'perso' ? c.famNom : CARDS[c.famille * 6].f, g: c.famille === 'perso' ? c.famNom.trim().toLowerCase() : c.famille, el, url };
         }
         TEXTS.push({ num: c.num, idea: c.idee, args: c.args, c: c.famille === 'perso' ? CartePerso.nuances(c.famCouleur).moyen : famColor(c.famille) });
-        const i = CARDS.push(k) - 1;
-        thumbs.push(k.el); k.el.style.zIndex = String(i); k.el.style.setProperty('--d', `${-(i % 6) * 0.15}s`);
+        CARDS.push(k); thumbs.push(k.el);
         if (k.el.parentNode !== handEl) handEl.append(k.el);
       }
       for (const q of ['m', 'sh', 'up']) H[q] = CARDS.map((_, i) => H[q]?.[i] ?? 0);
-      layoutHand(); drawHand(0);
+      ordonne(); rangeMain(); layoutHand(); drawHand(0);
       // la carte affichée a pu changer de place, être modifiée ou supprimée
       let i = CARDS.indexOf(avant);
       if (i < 0) i = CARDS.findIndex(c => c.id && c.id === avant.id);
-      if (i < 0) i = Math.min(cur, CARDS.length - 1);
-      cur = chosen = i; thumbs.forEach((el, q) => el.classList.toggle('sel', q === i));
-      if (CARDS[i] !== avant){ const tex = await loadCard(i).catch(() => null); if (tex && cur === i && !anim){ shownTex = tex; flip = flipVel = flipTarget = 0; } }
+      if (RANG[i] == null) i = MAIN[Math.min(rang, MAIN.length - 1)];
+      await auCentre(i, avant);
       for (const a of anciennes) if (!CARDS.includes(a)){
         a.el.remove(); URL.revokeObjectURL(a.url);
         cache.get(a)?.then(x => { cache.delete(a); loaded.delete(a); if (x !== shownTex){ gl.deleteTexture(x.front); gl.deleteTexture(x.mask); } }, () => {});
       }
-      label(cur); renderCol(); liste();
+      liste();
     }
     function liste(){
       const ul = $('perso'); ul.textContent = '';
-      for (const c of CARDS.slice(NB)){
+      for (const c of TRI.filter(i => i >= NB).map(i => CARDS[i])){   // par famille, comme dans la main
         const li = document.createElement('li'), im = document.createElement('img'), t = document.createElement('button'), s = document.createElement('span'), x = document.createElement('button');
         im.src = c.url; im.alt = '';
         t.className = 't'; t.textContent = c.n; s.textContent = `${c.f} ·\u00a0modifier`; t.append(s); t.addEventListener('click', () => { hideSheet(); ouvre(c.id); });
@@ -3104,8 +3213,9 @@ const Vitrine = (() => {
         if (e.name === 'AbortError') return;
         if (e.name === 'NotAllowedError'){ clearTimeout(dire); offre = [f, quoi]; return bouton('partageBtn', 'Envoyer ' + quoi); }
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); signale('Téléchargé');
+      telecharge(f); signale('Téléchargé');
     }
+    function telecharge(f){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     $('menuImage').addEventListener('click', async () => {
       const p = pret; p.suit = null; if (!p.prets.image){ clearTimeout(dire); bouton('partageBtn', 'Un instant…', true); await prepareImage(p); if (p !== pret) return; bouton('partageBtn', 'Partager'); }
       if (p.prets.image) envoie(p.prets.image, "l'image"); else signale('Impossible ici');
@@ -3118,6 +3228,43 @@ const Vitrine = (() => {
       }
       if (p.prets[q]) envoie(p.prets[q], 'le GIF'); else signale('Impossible ici');
     }));
+
+    // ----- sauvegarde : de quoi redessiner les cartes, pas les images finies, pour un fichier léger -----
+    const enTexte = b => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => non(l.error); l.readAsDataURL(b); });
+    async function fichierSauve(){
+      const cartes = [];
+      for (const { image, masque, mini, ...c } of await perso.liste()) cartes.push({ ...c, illus: { ...c.illus, photo: c.illus.photo ? await enTexte(c.illus.photo) : null } });
+      const d = { app: 'la-famille-insoumise', version: 1, jouees: [...played], reglages: R, cartes };
+      return new File([JSON.stringify(d)], `la-famille-insoumise-${new Date().toLocaleDateString('sv')}.json`, { type: 'application/json' });
+    }
+    // ne garde du fichier que ce qu'une carte peut contenir, aux mêmes limites que le formulaire
+    async function propre(c){
+      if (!/^[cl][\w-]{1,40}$/.test(c?.id)) return null;
+      const txt = (s, n) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', nb = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
+      const i = calques({ ...c.illus }), famille = Number.isInteger(c.famille) && c.famille >= 0 && c.famille < 7 ? c.famille : 'perso', photo = /^data:image\/(jpeg|png);base64,/.test(i.photo) ? await (await fetch(i.photo)).blob() : null;
+      const traits = (Array.isArray(i.traits) ? i.traits : []).slice(0, 5000).map(t => ({ c: ENCRES.some(e => e[0] === t?.c) ? t.c : 'noir', e: nb(t?.e, 1, 200, 13), ...(t?.plein ? { plein: 1 } : {}), p: (Array.isArray(t?.p) ? t.p : []).slice(0, 20000).filter(q => Number.isFinite(q?.[0]) && Number.isFinite(q[1])).map(q => [q[0], q[1]]) })).filter(t => t.p.length);
+      return {
+        id: c.id, cree: nb(c.cree, 1, Date.now(), Date.now()), maj: nb(c.maj, 0, Date.now(), 0), nom: txt(c.nom, 28) || 'Sans nom', num: Math.round(nb(c.num, 1, 99, 1)), famille,
+        famNom: txt(c.famNom, 40) || (famille === 'perso' ? 'Ma famille' : ''), famCouleur: /^#[0-9a-f]{6}$/i.test(c.famCouleur) ? c.famCouleur : COULEURS[0], idee: txt(c.idee, 110),
+        args: (Array.isArray(c.args) ? c.args : []).map(a => txt(a, 520)).filter(Boolean).slice(0, 4),
+        illus: { mode: i.mode === 'photo' ? 'photo' : 'dessin', traits, h0: nb(i.h0, 60, 900, HP), photo, x: nb(i.x, 0, 1, .5), y: nb(i.y, 0, 1, .5), zoom: nb(i.zoom, 1, 4, 1), style: STYLES.some(s => s[0] === i.style) ? i.style : 'dessin' }
+      };
+    }
+    // ajoute sans rien effacer ; une carte déjà là n'est remplacée que si celle du fichier est plus récente
+    async function restaure(f, avance){
+      const d = JSON.parse(await f.text()); if (d?.app !== 'la-famille-insoumise' || !Array.isArray(d.cartes)) throw new Error('format');
+      if (d.version > 1) throw new Error('version');
+      const ici = new Map((await perso.liste()).map(c => [c.id, c.maj])), cartes = (await Promise.all(d.cartes.map(propre))).filter(c => c && !(ici.get(c.id) >= c.maj));
+      if (cartes.length) await CartePerso.charge();
+      for (const [k, c] of cartes.entries()){
+        avance(k + 1, cartes.length); await respire();
+        const photo = c.illus.photo ? await ouvrePhoto(c.illus.photo) : null;
+        await range(c, { ...c, famille: deFamille(c), illus: { ...c.illus, photo } }); if (photo) photo.width = 0;
+      }
+      const avant = played.size; for (const k of Array.isArray(d.jouees) ? d.jouees : []) if (typeof k === 'string' || (Number.isInteger(k) && k >= 0 && k < NB)) played.add(k);
+      saveCol(); Object.assign(R, lisReglages(d.reglages), { gyro: R.gyro }); store.set('lfi-reglages', R);   // pencher le téléphone : à autoriser sur chaque appareil
+      await mesCartes(); return { cartes: cartes.length, jouees: played.size - avant };
+    }
 
     // ----- carte reçue : montrée avant d'être gardée -----
     let recue = null;
@@ -3139,7 +3286,7 @@ const Vitrine = (() => {
       // envoyée depuis Safari (~ à la fin) : elle y a déjà été vue et acceptée, on la range tout de suite
       if (colle && texte.includes(s + '~')) try {
         const q = await prepare(s); if (!q.deja) await garder(q);
-        hideSheet(); arrive(q.c.id, q.deja ? '' : 'Carte ajoutée !', 'Elle est au bout de ta main, sur cet appareil.'); return true;
+        hideSheet(); arrive(q.c.id, q.deja ? '' : 'Carte ajoutée !'); return true;
       } catch (e) {}   // la fenêtre ci-dessous dira ce qui ne va pas
       hideSheet(); recue = null; showSheet('recuSheet');
       for (const q of ['recuVue', 'recuBtn', 'recuApp', 'recuNote', 'recuEtapes', 'recuMaj']) $(q).hidden = true; $('recuTxt').hidden = false; $('recuTitle').textContent = 'Une carte pour toi'; $('recuTxt').textContent = 'Un instant…';
@@ -3151,7 +3298,7 @@ const Vitrine = (() => {
       const deja = recue.deja;
       CartePerso.rendre(recue.dessin, { image: $('recuVue') }); $('recuVue').hidden = false; $('recuVue').setAttribute('aria-label', `Carte ${c.nom}, ${c.idee}`);
       $('recuSheet').style.setProperty('--fc', (c.famille === 'perso' ? CartePerso.nuances(c.famCouleur) : CartePerso.COULEURS[c.famille]).moyen);
-      $('recuTxt').textContent = deja ? 'Tu as déjà cette carte, elle est au bout de ta main.' : "Quelqu'un te l'a envoyée. Garde-la et elle ira au bout de ta main.";
+      $('recuTxt').textContent = deja ? `Tu as déjà cette carte, elle est ${ouVa(c.famille)}.` : `Quelqu'un te l'a envoyée. Garde-la et elle ira ${ouVa(c.famille)}.`;
       bouton('recuBtn', deja ? 'Voir la carte' : 'Ajouter à mes cartes'); $('recuBtn').hidden = false;
       // sur iPhone, un lien s'ouvre toujours dans Safari, jamais dans l'app installée, et rien n'est commun aux deux (cache compris, vérifié sur iOS 27)
       $('recuApp').hidden = $('recuNote').hidden = !(navigator.standalone === false && navigator.maxTouchPoints);
@@ -3163,7 +3310,7 @@ const Vitrine = (() => {
       if (q.deja){ hideSheet(); return arrive(id); }
       $('recuBtn').disabled = true; bouton('recuBtn', 'Un instant…', true); await respire();
       try {
-        await garder(q); hideSheet(); arrive(id, 'Carte ajoutée !', 'Elle est au bout de ta main, sur cet appareil.');
+        await garder(q); hideSheet(); arrive(id, 'Carte ajoutée !');
       } catch (err) { $('recuTxt').textContent = "La carte n'a pas pu être enregistrée : la mémoire du navigateur est pleine ou bloquée (navigation privée)."; }
       $('recuBtn').disabled = false; bouton('recuBtn', 'Ajouter à mes cartes');
     });
@@ -3247,13 +3394,85 @@ const Vitrine = (() => {
       document.body.classList.toggle('saisie', oui); suivre();
     });
     feuille.addEventListener('focusout', () => document.body.classList.remove('saisie'));
-    return { ouvre, prepareLien, oublieLien, quitte(){ if (feuille.contains(document.activeElement)) document.activeElement.blur(); $('cVue').classList.remove('grand'); if (E){ clearTimeout(garde); brouillon(); } } };
+    return { ouvre, prepareLien, oublieLien, bouton, auDoigt, telecharge, fichierSauve, restaure, quitte(){ if (feuille.contains(document.activeElement)) document.activeElement.blur(); $('cVue').classList.remove('grand'); if (E){ clearTimeout(garde); brouillon(); } } };
   })();
+
+  // ---------- fenêtre Réglages ----------
+  const ouvreReglages = (() => {
+    const $ = id => document.getElementById(id), garde = () => store.set('lfi-reglages', R);
+    const applique = () => { document.body.classList.toggle('leger', R.leger); document.body.classList.toggle('sobre', sobre()); };
+    applique(); moinsAnime.addEventListener('change', applique);
+    // ----- la main -----
+    function familles(){
+      const vues = new Map(); TRI.forEach(i => { const g = groupe(i); if (!vues.has(g)) vues.set(g, i); });
+      const l = [...vues].sort(([a], [b]) => (typeof a === 'string') - (typeof b === 'string'));   // les familles inventées après les 7
+      const montrees = () => l.filter(([g]) => !R.masquees.includes(g)).length;
+      $('rFams').textContent = '';
+      for (const [g, i] of l){
+        const b = document.createElement('button'), on = !R.masquees.includes(g); b.type = 'button'; b.style.setProperty('--c', TEXTS[i].c); b.setAttribute('aria-pressed', on);
+        b.append(document.createElement('i'), CARDS[i].f); $('rFams').append(b);
+        b.addEventListener('click', () => {
+          const cache = !R.masquees.includes(g); $('rFamNote').hidden = !(cache && montrees() < 2); if (cache && montrees() < 2) return;
+          R.masquees = cache ? [...R.masquees, g] : R.masquees.filter(q => q !== g); garde(); b.setAttribute('aria-pressed', !cache); $('rTout').hidden = montrees() === l.length; refaitMain();
+        });
+      }
+      $('rTout').hidden = montrees() === l.length; $('rFamNote').hidden = true;
+    }
+    $('rTout').addEventListener('click', () => { R.masquees = []; garde(); familles(); refaitMain(); });
+    function cartesPerso(){
+      $('rPerso').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === R.perso));
+      $('rPersoNote').textContent = R.perso === 'fin' ? 'Après les 42 cartes du jeu, triées par famille.' : 'À la suite des cartes de la même famille. Une famille inventée se range après les 7 autres.';
+    }
+    $('rPerso').addEventListener('click', e => { const v = e.target.dataset.v; if (!v || v === R.perso) return; R.perso = v; garde(); cartesPerso(); refaitMain(); });
+    // ----- reflets et animations -----
+    const GYRO = { '': 'Les reflets suivent tes mouvements.', refus: "L'accès aux mouvements a été refusé. Ferme complètement l'app, rouvre-la, puis réessaie.", absent: 'Aucun capteur de mouvement ne répond ici.' };
+    $('rGyro').addEventListener('change', async e => {
+      const b = e.target; $('rGyroNote').textContent = GYRO[''];
+      if (!b.checked){ R.gyro = false; garde(); return gyroArret(); }
+      b.disabled = true; const r = await gyroMarche().catch(() => 'refus'); b.disabled = false;
+      R.gyro = b.checked = !r; garde(); $('rGyroNote').textContent = GYRO[r];
+    });
+    $('rLeger').addEventListener('change', e => { R.leger = e.target.checked; garde(); applique(); });
+    $('rCalme').addEventListener('change', e => { R.calme = e.target.checked; garde(); applique(); });
+    // ----- sauvegarde -----
+    let pret = null;   // fichier prêt trop tard pour l'iPhone, qui n'ouvre le partage que juste après un toucher : envoyé au toucher suivant
+    const note = s => { $('sauveNote').textContent = s; if (s) $('sauveNote').scrollIntoView({ block: 'end', behavior: sobre() ? 'auto' : 'smooth' }); };
+    $('sauveBtn').addEventListener('click', async () => {
+      let f = pret; pret = null; note('');
+      if (!f) try { creer.bouton('sauveBtn', 'Un instant…', true); f = await creer.fichierSauve(); } catch (e) { note('Impossible ici : les cartes ne peuvent pas être lues (navigation privée ?).'); }
+      creer.bouton('sauveBtn', 'Sauvegarder'); if (!f) return;
+      if (creer.auDoigt() && navigator.canShare && navigator.canShare({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) {
+        if (e.name === 'AbortError') return;
+        if (e.name === 'NotAllowedError'){ pret = f; return creer.bouton('sauveBtn', 'Envoyer le fichier'); }
+      }
+      creer.telecharge(f); note(`Fichier téléchargé : ${f.name}`);
+    });
+    $('restaureBtn').addEventListener('click', () => $('restaureFichier').click());
+    $('restaureFichier').addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const s = n => n > 1 ? 's' : ''; $('restaureBtn').disabled = true; creer.bouton('restaureBtn', 'Un instant…', true); note('');
+      try {
+        const r = await creer.restaure(f, (k, n) => creer.bouton('restaureBtn', `Carte ${k} / ${n}`, true));
+        remplit(); note(r.cartes || r.jouees ? `C'est fait : ${[r.cartes && `${r.cartes} carte${s(r.cartes)} perso`, r.jouees && `${r.jouees} carte${s(r.jouees)} jouée${s(r.jouees)}`].filter(Boolean).join(' et ')} en plus.` : 'Tout était déjà là, rien à ajouter.');
+      } catch (err) {
+        note(err.message === 'version' ? "Ce fichier vient d'une version plus récente de l'app. Ferme-la puis rouvre-la pour la mettre à jour." : err.message === 'format' || err instanceof SyntaxError ? "Ce fichier n'est pas une sauvegarde de l'app." : "La restauration s'est arrêtée : la mémoire du navigateur est pleine ou bloquée, ou les polices n'ont pas pu se charger.");
+      }
+      $('restaureBtn').disabled = false; creer.bouton('restaureBtn', 'Restaurer');
+    });
+    function remplit(){
+      applique(); familles(); cartesPerso();
+      $('rGyroLigne').hidden = !(D && matchMedia('(pointer: coarse)').matches); $('rGyro').checked = R.gyro; $('rGyroNote').textContent = GYRO[''];
+      $('rLeger').checked = R.leger; $('rCalme').checked = sobre(); $('rCalme').disabled = moinsAnime.matches;
+      $('rCalmeNote').textContent = moinsAnime.matches ? 'Déjà demandé dans les réglages de ton appareil.' : 'Plus de balancement, de bordure qui tourne ni de confettis.';
+    }
+    return () => { pret = null; creer.bouton('sauveBtn', 'Sauvegarder'); note(''); remplit(); showSheet('reglSheet'); };
+  })();
+  document.getElementById('reglBtn').addEventListener('click', ouvreReglages);
 
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', hideSheet));
   window.addEventListener('keydown', e => { if (e.key === 'Escape') hideSheet(); }, true);
   // dans une fenêtre ouverte, on laisse défiler le texte normalement
-  ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet'].forEach(id => {
+  ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet', 'reglSheet'].forEach(id => {
     const el = document.getElementById(id);
     ['pointerdown', 'wheel'].forEach(n => el.addEventListener(n, e => e.stopPropagation()));
     el.addEventListener('scroll', () => el.classList.toggle('defile', el.scrollTop > 2), { passive: true });
@@ -3266,7 +3485,7 @@ const Vitrine = (() => {
   let eclat = null;
   const doux = x => x * x * (3 - 2 * x);
   function lancerEclat(complete){
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (sobre()) return;
     lueur.style.setProperty('--fc', TEXTS[cur].c); lueur.classList.toggle('arc', complete);
     eclat = { t: 0, duree: complete ? 2.4 : 1.7, gros: complete ? 0.09 : 0.06 };
   }
@@ -3278,7 +3497,7 @@ const Vitrine = (() => {
 
     // animation d'attente si personne ne touche
     let tx = target.x, ty = target.y;
-    const auto = !dragging && !gyroOn && now - lastInput > 2500;
+    const auto = !dragging && !gyroOn && !sobre() && now - lastInput > 2500;
     calme = auto && !eclat ? Math.min(1, calme + dt / 4) : 0;   // le balancement revient peu à peu, en 4 secondes
     if (auto){
       const s = now / 1000, c = doux(calme);
