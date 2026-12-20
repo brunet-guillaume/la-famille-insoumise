@@ -16,7 +16,7 @@ Ce que fait le script :
   2. calcule pour chaque carte un masque (site/cards/NN-mask.png) qui dit au shader
      où poser chaque effet : R = fond extérieur, G = pastille du numéro, B = illustration ;
   3. extrait le nom, l'idée reçue et les arguments de chaque carte ;
-  4. réécrit les données CARDS / TEXTS dans site/index.html ;
+  4. réécrit ces données dans site/js/donnees/cartes.js ;
   5. met à jour la liste des fichiers en cache, leurs empreintes et la version du service
      worker, pour que les apps déjà installées se mettent à jour toutes seules.
 
@@ -31,6 +31,7 @@ from xml.etree import ElementTree as ET
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.normpath(os.path.join(ICI, '..', 'site'))
+DONNEES = f'{SITE}/js/donnees/cartes.js'
 
 # Mise en page du kit (décembre 2026) : 7 familles de 6 cartes, pages 4 à 45, dos page 48.
 PREMIERE_CARTE, DERNIERE_CARTE, PAGE_DOS = 4, 45, 48
@@ -168,7 +169,7 @@ def textes(pdf):
         out = re.sub(r'\s+', ' ', out).strip()
         return re.sub(r'(\d) (e|er|ème|re)\b', r'\1\2', out)   # « 4 e » → « 4e » (exposants)
 
-    cartes, txt = [], []
+    cartes = []
     pages = [p for p in root.iter() if p.tag.endswith('page')]
     for i, page in enumerate(pages):
         blocs = []
@@ -187,32 +188,22 @@ def textes(pdf):
                      'ajuste les constantes en haut de outils/maj_contenu.py.')
         args = [joindre(ls) for y, x, ls in blocs if y > 140 and 40 < x < 70]
         f = i // CARTES_PAR_FAMILLE
-        cartes.append({'p': PREMIERE_CARTE + i, 'n': nom, 'f': FAMILLES[f]})
-        txt.append({'num': i % CARTES_PAR_FAMILLE + 1, 'idea': idee, 'args': args, 'c': COULEURS[f]})
+        cartes.append({'page': PREMIERE_CARTE + i, 'famille': FAMILLES[f], 'couleur': COULEURS[f],
+                       'num': i % CARTES_PAR_FAMILLE + 1, 'nom': nom, 'idee': idee, 'args': args})
         print(f'  {nom} ({FAMILLES[f]}) : {len(args)} arguments')
-    return cartes, txt
+    return cartes
 
 
 def lire_donnees():
-    """Les cartes et textes actuellement dans index.html."""
-    t = open(f'{SITE}/index.html', encoding='utf-8').read()
-    return [json.loads(re.search(rf'^  const {nom} = (\[.*\]);', t, re.M)[1]) for nom in ('CARDS', 'TEXTS')]
+    """Les cartes actuellement dans l'app : le tableau du fichier est écrit en JSON."""
+    t = open(DONNEES, encoding='utf-8').read()
+    return json.loads(t[t.index('['):t.rindex(']') + 1])
 
 
-def ecrire_donnees(cartes, txt):
-    path = f'{SITE}/index.html'
-    t = open(path, encoding='utf-8').read()
-    lignes = t.split('\n')
-    for nom, val in (('CARDS', cartes), ('TEXTS', txt)):
-        debut = f'  const {nom} = '
-        idx = [i for i, l in enumerate(lignes) if l.startswith(debut)]
-        if len(idx) != 1:
-            sys.exit(f'Impossible de trouver « const {nom} = » dans index.html')
-        l = lignes[idx[0]]
-        fin = l[l.rindex('];') + 2:]   # garde le commentaire éventuel après le tableau
-        lignes[idx[0]] = debut + json.dumps(val, ensure_ascii=False) + ';' + fin
-    t = '\n'.join(lignes)
-    open(path, 'w', encoding='utf-8').write(t)
+def ecrire_donnees(cartes):
+    t = open(DONNEES, encoding='utf-8').read()
+    debut, fin = t[:t.index('[')], t[t.rindex(']') + 1:]   # garde les commentaires du fichier
+    open(DONNEES, 'w', encoding='utf-8').write(debut + json.dumps(cartes, ensure_ascii=False, indent=2) + fin)
 
 
 # ---------------------------------------------------------------- cache hors-ligne
@@ -264,10 +255,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         print('Images et masques…')
         modifiees, avertissements = images(a.pdf, tmp, a.tout)
-    ecrire_donnees(*apres)
-    for c, x in zip(*apres):
-        if len(x['args']) not in ARGUMENTS:
-            avertissements.append(f"Page {c['p']}, {c['n']} ({c['f']}) : {len(x['args'])} argument(s) au lieu de {' ou '.join(map(str, ARGUMENTS))}")
+    ecrire_donnees(apres)
+    for c in apres:
+        if len(c['args']) not in ARGUMENTS:
+            avertissements.append(f"Page {c['page']}, {c['nom']} ({c['famille']}) : {len(c['args'])} argument(s) au lieu de {' ou '.join(map(str, ARGUMENTS))}")
     print('Cache hors-ligne…')
     version_cache()
     for x in avertissements:

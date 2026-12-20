@@ -1,0 +1,148 @@
+/* barre « Installer l'app », entre le titre et la carte (disposeCarte lui fait de la place) */
+.install {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(100% - 24px, 400px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px 7px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+.install[hidden] {
+  display: none;
+}
+
+.install.off,
+body.zoomed .install {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.install.off {
+  transform: translateY(-6px);
+}
+
+.install img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.install button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.install .txt {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font:
+    650 14px/1.25 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+}
+
+.install .txt span {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.install.etapes .txt span {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.install .go {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font:
+    650 13px/1 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+}
+
+.install .fermer {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  opacity: 0.6;
+}
+
+.install button:focus-visible {
+  outline: 2px solid var(--lien);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* petit écran : barre plus basse, et elle prend la place de la ligne d'état sous le titre, pour garder une carte lisible */
+@media (max-height: 620px) {
+  .install {
+    padding-block: 2px;
+  }
+  .install img {
+    width: 28px;
+    height: 28px;
+  }
+  .info:has(+ .install:not([hidden], .off)) small {
+    display: none;
+  }
+}
+
+/* quand la barre arrive ou s'en va, la carte et ses boutons glissent au lieu de sauter */
+body.glisse .scene {
+  transition:
+    width 0.35s,
+    top 0.35s,
+    margin-left 0.35s;
+}
+
+body.glisse .nav,
+body.glisse #plusBtn,
+body.glisse #rechBtn,
+body.glisse .playq {
+  transition:
+    top 0.35s,
+    opacity 0.25s,
+    border-color 0.35s,
+    scale 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install,
+  body.glisse .scene,
+  body.glisse .nav,
+  body.glisse #plusBtn,
+  body.glisse #rechBtn,
+  body.glisse .playq {
+    transition: none;
+  }
+}

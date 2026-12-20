@@ -1,0 +1,216 @@
+/* fenêtres d'aide et d'infos */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.sheet-bg.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-height: calc(100% - max(env(safe-area-inset-top), 20px) - 24px);
+  overflow: hidden auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  background: var(--fenetre);
+  color: var(--texte);
+  border-radius: 22px 22px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0 22px;
+  transform: translateY(105%);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  user-select: text;
+  -webkit-user-select: text;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.sheet.on {
+  transform: none;
+}
+
+.sheet header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fenetre);
+  margin: 0 -22px;
+  padding: 16px 22px 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+/* le contenu passe sous le titre */
+.sheet.defile header {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* marge du bas toujours visible : le texte s'efface avant le bord de l'écran et la barre d'accueil */
+.sheet::after {
+  content: '';
+  display: block;
+  position: sticky;
+  bottom: 0;
+  margin: 0 -22px;
+  pointer-events: none;
+  height: calc(40px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(22, 9, 31, 0), var(--fenetre) 28px);
+}
+
+.sheet .x {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.sheet h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.sheet h3 {
+  margin: 22px 0 8px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+  font-weight: 650;
+}
+
+.sheet p,
+.sheet li {
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+
+.sheet .kicker {
+  font-size: 13px;
+  opacity: 0.75;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.sheet .idea {
+  font-size: 19px;
+  line-height: 1.4;
+  font-style: italic;
+  margin: 6px 0 4px;
+  padding-left: 14px;
+  border-left: 3px solid var(--fc);
+}
+
+.sheet ul.args {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.sheet ul.args li {
+  position: relative;
+  padding: 12px 0 12px 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sheet ul.args li::before {
+  content: '★';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  color: var(--fc);
+}
+
+.sheet ol,
+.sheet ul.plain {
+  padding-left: 22px;
+  margin: 6px 0;
+}
+
+.sheet li + li {
+  margin-top: 6px;
+}
+
+.sheet b {
+  font-weight: 650;
+}
+
+.sheet a {
+  color: var(--lien);
+}
+
+.sheet .kit {
+  font-size: 14px;
+  opacity: 0.7;
+  margin-top: 14px;
+}
+
+/* signalement d'une mise à jour du kit : ouvre un mail, l'adresse à côté se copie d'un tap */
+.sheet .signal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 10px 0 0;
+}
+
+.sheet .signal a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  text-decoration: none;
+  font: 600 14px/1.2 system-ui;
+  cursor: pointer;
+}
+
+.sheet .signal button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 13px/1.2 system-ui;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-bg {
+    transition: none;
+  }
+}

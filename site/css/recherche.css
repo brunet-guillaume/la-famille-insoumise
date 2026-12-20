@@ -1,0 +1,163 @@
+/* recherche */
+.rech {
+  height: 100%;
+}
+
+.rech header {
+  align-items: center;
+}
+
+.rech .champ {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  transition: border-color 0.2s;
+}
+
+.rech .champ:focus-within {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.rech .champ svg {
+  flex: none;
+  opacity: 0.6;
+}
+
+.rech input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: 500 17px/1.2 system-ui;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.rech input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.rech input::placeholder {
+  color: rgba(244, 239, 249, 0.45);
+}
+
+.rech h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rech .puces {
+  margin: 12px 0 4px;
+}
+
+.rech .puces[hidden] {
+  display: none;
+}
+
+.rech .puces button {
+  padding: 9px 13px;
+  color: var(--texte);
+}
+
+.rech .puces button:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sheet .resultats {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.sheet .resultats li {
+  margin: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.resultats button {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultats button:focus-visible {
+  outline: 2px solid var(--lien);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.resultats img {
+  flex: none;
+  width: 46px;
+  height: 65px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.resultats b {
+  display: block;
+  font: 600 16px/1.35 system-ui;
+}
+
+.resultats b::first-letter {
+  text-transform: uppercase;
+}
+
+.resultats small {
+  display: block;
+  margin-top: 3px;
+  font: 400 13px/1.35 system-ui;
+  opacity: 0.65;
+}
+
+.resultats q {
+  display: block;
+  margin-top: 5px;
+  font: 400 14px/1.4 system-ui;
+  opacity: 0.8;
+  quotes: none;
+}
+
+.resultats mark {
+  background: rgba(176, 140, 255, 0.28);
+  color: inherit;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1.5px rgba(176, 140, 255, 0.28);
+}
+
+@media (hover: hover) {
+  .resultats button:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
+.rech .bouton[hidden] {
+  display: none;
+}
+
+.rech .bouton {
+  margin-top: 16px;
+}

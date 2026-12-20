@@ -1,0 +1,6 @@
+# écrit par outils/maj_contenu.py, ou mis en page à la main
+site/js/donnees/cartes.js
+site/sw.js
+site/sw-files.json
+site/index.html
+*.md

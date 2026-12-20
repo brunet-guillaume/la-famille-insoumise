@@ -1,0 +1,97 @@
+/* annonce + confettis */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  z-index: 30;
+  transform: translate(-50%, -50%) scale(0.9);
+  padding: 16px 22px;
+  border-radius: 18px;
+  text-align: center;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(86vw, 360px);
+  background: rgba(22, 9, 31, 0.92);
+  border: 1px solid rgba(243, 201, 94, 0.55);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+.toast.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.toast b {
+  display: block;
+  font-size: 19px;
+  margin-bottom: 4px;
+  color: #f3c95e;
+}
+
+.toast span {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+#confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  pointer-events: none;
+}
+
+/* téléphone couché : l'app se joue en portrait. Android bloque la rotation de l'app installée (manifest), mais pas Safari sur iPhone */
+.tourne {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .tourne {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background:
+      radial-gradient(90% 120% at 50% -10%, #4c0297 0%, rgba(76, 2, 151, 0) 100%),
+      radial-gradient(90% 90% at 50% 115%, rgba(209, 39, 28, 0.7) 0%, rgba(209, 39, 28, 0) 100%), var(--fond);
+    text-align: center;
+    touch-action: none;
+  }
+  .tourne svg {
+    margin-bottom: 14px;
+    animation: tourne 2.8s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+  .tourne b {
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .tourne span {
+    opacity: 0.7;
+  }
+}
+
+@keyframes tourne {
+  0%,
+  20% {
+    transform: rotate(90deg);
+  }
+  55%,
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tourne svg {
+    animation: none;
+  }
+}

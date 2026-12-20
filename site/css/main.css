@@ -1,0 +1,277 @@
+/* La main en éventail, l'étiquette au survol, et les bordures des cartes jouées ou des familles complètes. */
+
+/* main de cartes en éventail, grossissement façon Dock */
+.hand {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 5; /* au-dessus du bouton « carte jouée » */
+  /* au-dessus de la barre d'accueil de l'iPhone : y glisser le doigt change d'app */
+  bottom: env(safe-area-inset-bottom);
+  pointer-events: none; /* seules les cartes captent le doigt, pas la zone vide au-dessus */
+  height: calc(var(--th) * 0.78 + 70px);
+  touch-action: none;
+}
+
+.hand i {
+  position: absolute;
+  left: 0;
+  top: 70px;
+  width: var(--tw);
+  height: var(--th);
+  border-radius: 7% / 5%;
+  /* Safari 26 reprend cette couleur pour sa barre du bas */
+  background: #0c0414 center / 100% 100% no-repeat;
+  /* très léger : les ombres des 42 cartes s'additionnent */
+  box-shadow:
+    inset 0 0 0 0 rgba(255, 255, 255, 0),
+    0 0 0 0.5px rgba(var(--ombre), 0.18),
+    0 0 16px rgba(var(--ombre), 0.06);
+  transform-origin: 50% 100%;
+  will-change: transform;
+  pointer-events: auto;
+  transition:
+    filter 0.25s,
+    box-shadow 0.4s;
+}
+
+.hand .zone {
+  position: absolute;
+  z-index: -1;
+  top: 70px;
+  bottom: 0;
+  pointer-events: auto;
+}
+
+/* étiquette au-dessus de la carte survolée */
+.tip {
+  position: fixed;
+  left: 0;
+  z-index: 8;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  text-align: center;
+  background: rgba(18, 6, 28, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* la position est dans « translate » (JS) ; « transform » ne sert qu'à l'apparition : l'étiquette sort de la carte et y rentre */
+  opacity: 0;
+  transform: translate(-50%, calc(-100% + 14px)) scale(0.8);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.16s ease-in,
+    transform 0.2s ease-in,
+    width 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.tip.on {
+  opacity: 1;
+  transform: translate(-50%, -100%);
+  transition:
+    opacity 0.16s ease-out,
+    transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1),
+    width 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip,
+  .tip.on {
+    transition: none;
+  }
+}
+
+.tip b {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.tip span {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+body.zoomed .hand,
+body.zoomed .tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* cartes jouées et familles complètes dans la main */
+@property --vue {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+.hand i:is(.played, .part)::after {
+  content: '';
+  position: absolute;
+  top: 5%;
+  right: 7%;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent var(--vue), #1fbf5a var(--vue)) center / 72% 72% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 70% no-repeat #1fbf5a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* carte jouée : bordure aux deux couleurs de la charte, le rouge dans le coin qu'on voit dans la main (en haut à gauche).
+   Famille complète : la même bordure tourne, avec une lueur violette */
+@property --ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 315deg;
+}
+
+/* de l'intérieur vers l'extérieur : liseré clair à cheval sur le bord de la carte, puis bordure colorée tout autour (elle ne cache rien de la carte) */
+.hand i {
+  --lis: calc(1px * var(--k, 1));
+  --bord: calc(2px * var(--k, 1));
+  --lisere: inset 0 0 0 0.75px rgba(255, 255, 255, 0.95), 0 0 0 var(--lis) rgba(255, 255, 255, 0.95);
+}
+
+.hand i.played {
+  box-shadow:
+    var(--lisere),
+    0 0 16px rgba(var(--ombre), 0.06);
+}
+
+.hand i:is(.played, .rare, .part)::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * (var(--lis) + var(--bord)));
+  padding: var(--bord);
+  /* arrondi = celui de la carte + le débord, pour rester parallèle */
+  border-radius: calc(var(--tw) * 0.07 + var(--lis) + var(--bord)) /
+    calc(var(--th) * 0.05 + var(--lis) + var(--bord));
+  background: conic-gradient(from var(--ang), #d1271c, #4c0297, #d1271c);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.hand i.rare::before {
+  /* 12 crans par seconde : bien plus léger pour l'iPhone */
+  animation: rareSpin 3s steps(36) infinite;
+  animation-delay: var(--d, 0s); /* chaque carte démarre à un moment différent */
+}
+
+/* un tour complet depuis 315deg */
+@keyframes rareSpin {
+  to {
+    --ang: 675deg;
+  }
+}
+
+/* une carte vient d'être marquée (.vient) ou démarquée (.part) : la bordure se trace ou s'efface, la pastille saute, la coche s'écrit.
+   --r décale les cartes quand on coche toute une famille */
+@property --tour {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+.hand i:is(.vient, .part)::before {
+  --trace: conic-gradient(from 315deg, #000 var(--tour), transparent var(--tour));
+  -webkit-mask:
+    var(--trace),
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: source-in, xor;
+  mask-composite: intersect, exclude;
+}
+
+.hand i.vient {
+  animation: saut 0.5s var(--r, 0s) cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.hand i.vient::before {
+  animation: trace 0.6s var(--r, 0s) cubic-bezier(0.5, 0.1, 0.2, 1) both;
+}
+
+.hand i.rare.vient::before {
+  animation:
+    trace 0.6s var(--r, 0s) cubic-bezier(0.5, 0.1, 0.2, 1) both,
+    rareSpin 3s steps(36) var(--d, 0s) infinite;
+}
+
+.hand i.vient::after {
+  animation:
+    pastille 0.45s calc(var(--r, 0s) + 0.2s) cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    ecrit 0.25s calc(var(--r, 0s) + 0.42s) ease-out both;
+}
+
+.hand i.part::before {
+  animation: trace 0.35s var(--r, 0s) ease-in reverse both;
+}
+
+.hand i.part::after {
+  animation: pastille 0.22s var(--r, 0s) ease-in reverse both;
+}
+
+@keyframes trace {
+  from {
+    --tour: 0deg;
+  }
+  to {
+    --tour: 360deg;
+  }
+}
+
+@keyframes ecrit {
+  from {
+    --vue: 0%;
+  }
+  to {
+    --vue: 100%;
+  }
+}
+
+@keyframes pastille {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes saut {
+  35% {
+    translate: 0 -7px;
+  }
+}
+
+/* lueur fixe au violet de la charte (une ombre simple coûte bien moins qu'un filtre animé) */
+.hand i.rare {
+  box-shadow:
+    var(--lisere),
+    0 0 14px rgba(76, 2, 151, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand i,
+  .hand i::before,
+  .hand i::after {
+    animation: none !important;
+    transition: none;
+  }
+  .hand i.part::before,
+  .hand i.part::after {
+    display: none;
+  }
+}

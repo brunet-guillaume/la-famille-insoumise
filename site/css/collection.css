@@ -1,0 +1,89 @@
+/* écran Ma collection */
+.fams {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+
+.fams li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fams .n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 13px/1 system-ui;
+  color: #111;
+  background: var(--c);
+}
+
+.fams .t {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.fams .bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.fams .bar span {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.fams .k {
+  font-size: 12px;
+  opacity: 0.65;
+  margin-top: 3px;
+}
+
+.fams label {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.fams input {
+  width: 24px;
+  height: 24px;
+  accent-color: #1fbf5a;
+}
+
+.fams li.done .t {
+  font-weight: 650;
+}
+
+.reset {
+  margin-top: 20px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 90, 0.35);
+  background: transparent;
+  color: #ff8d8d;
+  font: 600 15px/1.2 system-ui;
+  cursor: pointer;
+}
+
+.reset.sure {
+  background: #d33;
+  color: #fff;
+  border-color: #d33;
+}

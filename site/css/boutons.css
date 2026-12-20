@@ -1,0 +1,470 @@
+/* Les boutons de l'écran principal, leurs menus, et « J'ai joué cette carte ». */
+
+/* boutons ronds en haut à gauche (?) et à droite (i) */
+.tbtn {
+  position: fixed;
+  z-index: 6;
+  top: calc(max(env(safe-area-inset-top), 20px) + 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 0; /* iOS 18 ajoute sinon une marge qui décentre l'icône */
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--texte);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font:
+    700 19px/1 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  transition: opacity 0.25s;
+}
+
+.tbtn:focus-visible {
+  outline: 2px solid var(--lien);
+  outline-offset: 2px;
+}
+
+#helpBtn {
+  left: calc(env(safe-area-inset-left) + 16px);
+}
+
+#infoBtn {
+  right: calc(env(safe-area-inset-right) + 16px);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+
+/* flèches carte précédente / suivante, de part et d'autre de la grande carte */
+.nav {
+  top: 50%;
+  margin-top: -20px;
+}
+
+#prevBtn {
+  left: calc(env(safe-area-inset-left) + 6px);
+}
+
+#nextBtn {
+  right: calc(env(safe-area-inset-right) + 6px);
+}
+
+/* une seule carte dans la main */
+body.seule .nav {
+  display: none;
+}
+
+/* réglages sous le ?, partage sous le i */
+#reglBtn,
+#partBtn {
+  margin-top: calc(40px * var(--k, 1) + 8px);
+}
+
+#reglBtn {
+  left: calc(env(safe-area-inset-left) + 16px);
+}
+
+#partBtn {
+  right: calc(env(safe-area-inset-right) + 16px);
+}
+
+/* où en est le partage (« GIF 45 % », « Lien copié »), sous le bouton */
+.dit {
+  position: fixed;
+  z-index: 7;
+  right: calc(env(safe-area-inset-right) + 16px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  background: rgba(18, 6, 28, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  color: var(--texte);
+  font: 600 14px/1.2 system-ui;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 -6px;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    translate 0.25s cubic-bezier(0.3, 0.7, 0.3, 1),
+    visibility 0s 0.25s;
+}
+
+.dit.on {
+  opacity: 1;
+  translate: 0 0;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.dit .anneau {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.dit.charge .anneau {
+  display: block;
+}
+
+.dit.offre {
+  border-color: var(--lien);
+}
+
+body.zoomed .dit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* recherche et « Crée ta carte » : au bord de l'écran, sous les flèches, à portée du pouce ; hauteur réglée par disposeTout */
+#rechBtn {
+  left: calc(env(safe-area-inset-left) + 6px);
+}
+
+#plusBtn {
+  right: calc(env(safe-area-inset-right) + 6px);
+}
+
+#rechBtn,
+#plusBtn,
+#reglBtn,
+#partBtn {
+  transition:
+    opacity 0.25s,
+    scale 0.18s;
+}
+
+:is(#rechBtn, #plusBtn, #reglBtn, #partBtn):active {
+  scale: 0.92;
+}
+
+#plusBtn svg {
+  transition: rotate 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+#plusBtn[aria-expanded='true'] svg {
+  rotate: 45deg;
+}
+
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  visibility: hidden;
+  transition: visibility 0s 0.18s;
+}
+
+.menu.on {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.menu div {
+  position: absolute;
+  min-width: 248px;
+  padding: 6px;
+  border-radius: 20px;
+  background: rgba(18, 6, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  scale: 0.86;
+  translate: 0 8px;
+  transition:
+    opacity 0.16s,
+    scale 0.22s cubic-bezier(0.3, 0.7, 0.3, 1),
+    translate 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+/* ouvert vers le bas */
+.menu.bas div {
+  translate: 0 -8px;
+}
+
+.menu.on div {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+.menu p {
+  max-width: 250px;
+  margin: 4px 14px 10px;
+  font: 400 13px/1.4 system-ui;
+  opacity: 0.65;
+}
+
+#partageMenu,
+#gifMenu {
+  z-index: 25;
+}
+
+/* au-dessus de la fenêtre i */
+:is(#partageMenu, #gifMenu) div {
+  background: #2a1638;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--texte);
+  font: 600 16px/1.2 system-ui;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (hover: hover) {
+  .menu button:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+.menu button:focus-visible {
+  outline: 2px solid var(--lien);
+  outline-offset: -2px;
+}
+
+.menu svg {
+  flex: none;
+  opacity: 0.8;
+}
+
+#gifMenu button {
+  justify-content: space-between;
+}
+
+#gifMenu small {
+  font: 500 13px/1.2 system-ui;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu div,
+  #plusBtn svg {
+    transition: none;
+  }
+}
+
+body.zoomed .tbtn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* bouton « j'ai joué cette carte » */
+.playbtn {
+  width: 100%;
+  margin: 18px 0 4px;
+  padding: 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font:
+    650 16px/1.2 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+}
+
+/* bouton « Jouée » directement sous la grande carte */
+.playq {
+  position: fixed;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: var(--texte);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font:
+    650 14px/1 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+}
+
+/* passage « J'ai joué cette carte » ↔ « Carte jouée » : la coche se dessine, les textes se croisent, la largeur (posée en JS) et la bordure glissent */
+.playq,
+.playbtn {
+  transition:
+    border-color 0.35s,
+    opacity 0.25s,
+    scale 0.18s;
+}
+
+.playq:active,
+.playbtn:active {
+  scale: 0.96;
+}
+
+.playq.on,
+.playbtn.on {
+  border-color: var(--fc);
+}
+
+.coche {
+  flex: none;
+  overflow: visible;
+}
+
+.coche path {
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+
+.coche .trait {
+  opacity: 1;
+  stroke: var(--fc);
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.2;
+  transition:
+    stroke-dashoffset 0.25s ease-in,
+    stroke 0.35s;
+}
+
+.on > .coche path:first-child {
+  opacity: 0;
+}
+
+.on > .coche .trait {
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 0.4s 0.08s cubic-bezier(0.3, 0.7, 0.3, 1),
+    stroke 0.35s;
+}
+
+.txts {
+  display: grid;
+  text-align: left;
+  clip-path: inset(-1em 0); /* le texte long ne dépasse pas quand le bouton rétrécit */
+  transition: width 0.4s cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+
+.txts span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: nowrap;
+  transition:
+    opacity 0.22s 0.1s,
+    transform 0.4s cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+
+/* l'ancien texte s'efface avant que le nouveau arrive */
+.txts span + span,
+.on > .txts span {
+  opacity: 0;
+  transform: translateY(0.7em);
+  transition-duration: 0.1s, 0.4s;
+  transition-delay: 0s;
+}
+
+.on > .txts span {
+  transform: translateY(-0.7em);
+}
+
+.on > .txts span + span {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.22s, 0.4s;
+  transition-delay: 0.1s, 0s;
+}
+
+/* petite onde à la couleur de la famille quand on vient de marquer la carte */
+.pop {
+  animation: pop 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.pop::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid var(--fc);
+  pointer-events: none;
+  animation: onde 0.6s ease-out forwards;
+}
+
+/* pleine largeur : il grandit à peine, sinon il dépasse de la fenêtre */
+.playbtn {
+  position: relative;
+  --gros: 1.015;
+}
+
+.playbtn:active {
+  scale: 0.985;
+}
+
+@keyframes pop {
+  40% {
+    scale: var(--gros, 1.06);
+  }
+}
+
+@keyframes onde {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    inset: -14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playq,
+  .playbtn,
+  .coche path,
+  .txts,
+  .txts span {
+    transition: none !important;
+  }
+  .pop,
+  .pop::after {
+    animation: none;
+    opacity: 1;
+  }
+  .pop::after {
+    display: none;
+  }
+}
+
+body.zoomed .playq {
+  opacity: 0;
+  pointer-events: none;
+}

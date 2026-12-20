@@ -1,0 +1,54 @@
+/* ordinateur et grande tablette : tout grandit avec la hauteur de la fenêtre (--k, calculé dans disposeMain) */
+@media (min-width: 900px) and (min-height: 640px) {
+  .info b {
+    font-size: calc(17px * var(--k));
+  }
+  .info span {
+    font-size: calc(13px * var(--k));
+  }
+  .info small {
+    font-size: calc(11px * var(--k));
+  }
+  .prog,
+  .info .prog span,
+  .info .jour span {
+    font-size: calc(12px * var(--k));
+  }
+  .prog i b {
+    width: calc(7px * var(--k));
+    height: calc(7px * var(--k));
+  }
+  .tbtn {
+    width: calc(40px * var(--k));
+    height: calc(40px * var(--k));
+    font-size: calc(19px * var(--k));
+  }
+  .tbtn svg {
+    width: calc(16px * var(--k));
+    height: auto;
+  }
+  .nav {
+    margin-top: calc(-20px * var(--k));
+  }
+  .playq {
+    font-size: calc(14px * var(--k));
+    padding: calc(9px * var(--k)) calc(16px * var(--k));
+  }
+  .playq .coche {
+    width: calc(16px * var(--k));
+    height: auto;
+  }
+  .tip b {
+    font-size: calc(14px * var(--k));
+  }
+  .tip span {
+    font-size: calc(11px * var(--k));
+  }
+  .sheet {
+    max-width: 760px;
+  }
+  .sheet p,
+  .sheet li {
+    font-size: 18px;
+  }
+}

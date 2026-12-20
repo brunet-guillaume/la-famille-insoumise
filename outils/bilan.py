@@ -71,12 +71,12 @@ def _mots(a, b):
 
 def textes_modifies(avant, apres):
     """Liste de (titre de la carte, changements) pour les cartes dont le texte a changé."""
-    anciens = {c['p']: (c, t) for c, t in zip(*avant)}
+    anciennes = {c['page']: c for c in avant}
     out = []
-    for c, t in zip(*apres):
-        c0, t0 = anciens.get(c['p'], ({'n': ''}, {'idea': '', 'args': []}))
-        d = [f'- {nom} : {_mots(x, y)}' for nom, x, y in (('Nom', c0['n'], c['n']), ('Idée reçue', t0['idea'], t['idea'])) if x != y]
-        a, b = t0['args'], t['args']
+    for c in apres:
+        c0 = anciennes.get(c['page'], {'nom': '', 'idee': '', 'args': []})
+        d = [f'- {nom} : {_mots(c0[cle], c[cle])}' for nom, cle in (('Nom', 'nom'), ('Idée reçue', 'idee')) if c0[cle] != c[cle]]
+        a, b = c0['args'], c['args']
         for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
             if op == 'equal':
                 continue
@@ -85,7 +85,7 @@ def textes_modifies(avant, apres):
             d += [f'- Argument retiré : ~~{_md(x)}~~' for x in a[i + n:j]]
             d += [f'- Argument ajouté : **{_md(x)}**' for x in b[k + n:l]]
         if d:
-            out.append((f"{c['n']} ({c['f']}, page {c['p']})", d))
+            out.append((f"{c['nom']} ({c['famille']}, page {c['page']})", d))
     return out
 
 
