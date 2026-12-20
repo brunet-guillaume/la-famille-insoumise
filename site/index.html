@@ -238,8 +238,8 @@
   .info { z-index: 5; }
   /* pastille de progression sous le titre */
   .rangee { display: flex; justify-content: center; margin-top: 7px; }
-  /* le badge se déplie depuis son étoile, en poussant la pastille de progression */
-  .jour { display: grid; grid-template-columns: 0fr; margin-right: 0; opacity: 0; scale: .7; visibility: hidden; transition: grid-template-columns .4s cubic-bezier(.3,.7,.2,1), margin-right .4s cubic-bezier(.3,.7,.2,1), opacity .22s, scale .4s cubic-bezier(.3,.7,.2,1), visibility 0s .4s; }
+  /* le badge se déplie depuis son étoile, en poussant la pastille de progression ; replié, il garde 20px (marges et bordure), rattrapés par la marge négative */
+  .jour { display: grid; grid-template-columns: 0fr; margin-right: -20px; opacity: 0; scale: .7; visibility: hidden; transition: grid-template-columns .4s cubic-bezier(.3,.7,.2,1), margin-right .4s cubic-bezier(.3,.7,.2,1), opacity .22s, scale .4s cubic-bezier(.3,.7,.2,1), visibility 0s .4s; }
   .jour.on { grid-template-columns: 1fr; margin-right: 8px; opacity: 1; scale: 1; visibility: visible; transition: grid-template-columns .5s cubic-bezier(.3,1.25,.4,1), margin-right .5s cubic-bezier(.3,1.25,.4,1), opacity .3s .06s, scale .5s cubic-bezier(.3,1.5,.4,1), visibility 0s; }
   .info .jour span {
     display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; padding: 4px 10px 4px 8px; border-radius: 999px; border: 1px solid rgba(247,208,112,.5); background: rgba(247,208,112,.08);
