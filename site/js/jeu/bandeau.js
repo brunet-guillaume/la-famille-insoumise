@@ -15,6 +15,9 @@ const FREIN = 2.5; // résistance de l'air
 const toile = $('confetti');
 const x = toile.getContext('2d');
 let confettis = [];
+// taille du calque, fixée au lancement : celle de l'écran change pendant la chute si le clavier s'ouvre
+let largeur = 0;
+let hauteur = 0;
 let enRoute = false;
 let avant = 0;
 let minuteur = 0;
@@ -41,8 +44,10 @@ export function bandeau(titre, texte, duree, grand) {
 // deux canons, de chaque côté en bas, qui visent le haut de l'écran ; plusieurs salves pour les grandes occasions
 function lanceConfettis(salves, parSalve) {
   const densite = Math.min(2, devicePixelRatio || 1);
-  toile.width = innerWidth * densite;
-  toile.height = innerHeight * densite;
+  largeur = innerWidth;
+  hauteur = innerHeight;
+  toile.width = largeur * densite;
+  toile.height = hauteur * densite;
   x.setTransform(densite, 0, 0, densite, 0, 0);
   const couleurs = [...FAMILLES.map((_, f) => couleurFamille(f)), '#f3c95e', '#ffffff'];
   for (let salve = 0; salve < salves; salve++) {
@@ -85,20 +90,20 @@ function confetti(cote, retard, couleurs) {
 function animeConfettis(maintenant) {
   const dt = borne((maintenant - avant) / 1000, 0, 0.05);
   avant = maintenant;
-  x.clearRect(0, 0, innerWidth, innerHeight);
+  x.clearRect(0, 0, largeur, hauteur);
   for (const c of confettis) {
     c.attente -= dt;
     if (c.attente > 0) continue;
     bouge(c, dt);
     dessine(c);
   }
-  confettis = confettis.filter(c => c.age < c.vie && c.y < innerHeight + 40);
+  confettis = confettis.filter(c => c.age < c.vie && c.y < hauteur + 40);
   if (confettis.length) {
     requestAnimationFrame(animeConfettis);
     return;
   }
   enRoute = false;
-  x.clearRect(0, 0, innerWidth, innerHeight);
+  toile.width = toile.height = 0; // plus rien à l'écran, et la mémoire est rendue
 }
 
 // l'air freine l'élan, puis la chute reste lente et régulière
