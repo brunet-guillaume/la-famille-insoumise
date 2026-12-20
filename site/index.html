@@ -695,7 +695,7 @@
     <li><b>Retourner la carte</b> : un tap sur la grande carte.</li>
     <li><b>Zoomer</b> : pince avec deux doigts (molette ou trackpad sur ordinateur). Une fois zoomé, fais glisser pour lire ; dézoome pour retrouver la main.</li>
     <li><b>Carte suivante / précédente</b> : les flèches de chaque côté de la grande carte.</li>
-    <li><b>Ma collection</b> : la pastille sous le titre. Marque les cartes jouées avec le bouton sous la grande carte ; une famille complète passe en version holographique arc-en-ciel.</li>
+    <li><b>Ma collection</b> : la pastille sous le titre. Marque les cartes jouées avec le bouton sous la grande carte ; une famille complète passe en version holographique arc-en-ciel, les tiennes aussi.</li>
     <li><b>Lire le texte en grand</b> : le bouton <b>i</b> en haut à droite affiche les arguments de la carte au centre.</li>
   </ul>
   <h3>Crée ta carte</h3>
@@ -1763,7 +1763,8 @@ const Lien = (() => {
 const Vitrine = (() => {
   const TRAME = 12, MARGE = 160;   // force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
   // vue : { front, mask (images), S (réglages du shader), or (1 doré, 0 arc-en-ciel) } ; l : largeur en pixels
-  const hauteur = l => Math.round(l * 1.31), CADRE = 1.235;   // la carte est centrée dans un cadre de 1,235 fois la largeur, la mention occupe le reste
+  const hauteur = l => Math.round(l * 1.352), CADRE = 1.235;   // la carte est centrée dans un cadre de 1,235 fois la largeur, la mention occupe le reste
+  const ADRESSE = 'lfi.umebrunet.fr';   // la vraie, même depuis un site d'essai : c'est par là que les gens découvrent l'app
   // chacun écrit ce qu'il veut sur sa carte : elle ne doit pas passer pour un visuel officiel
   const MENTION = ['Carte personnelle, non officielle.', 'Ni produite ni validée par La France insoumise ou la campagne Mélenchon 2027.'];
   function scene({ front, mask, S, or }, l, fois = 2) {   // fois : rendu plus grand puis réduit, pour lisser texte et reflets
@@ -1793,7 +1794,8 @@ const Vitrine = (() => {
     halo(-.08, 1.3, .66, [[0, '#4C0297'], [.45, 'rgba(76,2,151,.5)'], [1, 'rgba(76,2,151,0)']]);
     x.save(); x.shadowColor = 'rgba(10,2,18,.6)'; x.shadowBlur = H * .05; x.shadowOffsetX = 2 * l; x.shadowOffsetY = H * .022; x.translate(-2 * l, 0);   // la forme reste hors du cadre : seule son ombre se voit
     { const a = (l - L) / 2, b = (cadre - H) / 2, r = L * .05; x.fillStyle = '#000'; x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + L, b, a + L, b + H, r); x.arcTo(a + L, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + L, b, r); x.fill(); } x.restore();
-    x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.82)'; x.font = `${l * .0235}px perso-texte, sans-serif`; MENTION.forEach((s, k) => x.fillText(s, l / 2, l * (1.24 + k * .031), l * .92));
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `${l * .036}px perso-texte, sans-serif`; x.fillText(ADRESSE, l / 2, l * 1.247);
+    x.fillStyle = 'rgba(255,255,255,.78)'; x.font = `${l * .0235}px perso-texte, sans-serif`; MENTION.forEach((s, k) => x.fillText(s, l / 2, l * (1.288 + k * .031), l * .92));
     const fond = document.createElement('canvas'); fond.width = l; fond.height = h; fond.getContext('2d').drawImage(fin, 0, 0);
 
     return {
@@ -2019,7 +2021,9 @@ const Vitrine = (() => {
   function ordonne(){
     const inventees = [...new Set(CARDS.slice(NB).map(c => c.g).filter(g => typeof g === 'string'))];   // après les 7, dans l'ordre de leur création
     const fam = i => { const g = groupe(i); return typeof g === 'string' ? 7 + inventees.indexOf(g) : g; }, bout = i => i >= NB && R.perso === 'fin' ? 1 : 0;
-    TRI = CARDS.map((_, i) => i).sort((a, b) => bout(a) - bout(b) || fam(a) - fam(b) || a - b);
+    // dans une famille : par numéro, puis par idée si deux cartes ont le même
+    const num = i => TEXTS[i].num, idee = (a, b) => TEXTS[a].idea.localeCompare(TEXTS[b].idea, 'fr', { sensitivity: 'base' });
+    TRI = CARDS.map((_, i) => i).sort((a, b) => bout(a) - bout(b) || fam(a) - fam(b) || num(a) - num(b) || idee(a, b) || a - b);
     MAIN = TRI.filter(i => !R.masquees.includes(groupe(i))); if (!MAIN.length) MAIN = TRI;   // jamais une main vide
     RANG = []; MAIN.forEach((i, r) => { RANG[i] = r; });
   }
@@ -2465,8 +2469,13 @@ const Vitrine = (() => {
   let famManual = new Set(store.get('lfi-fam', []));
   const famCount = f => [0, 1, 2, 3, 4, 5].filter(k => played.has(f * 6 + k)).length;
   const famDone = f => famCount(f) === 6;
-  const holo = i => i < NB ? famDone(famOf(i)) : played.has(cle(i));   // arc-en-ciel : famille complète, ou carte perso jouée
   const doneSet = () => new Set(FAMS.map((_, f) => f).filter(famDone));
+  // famille inventée : complète quand toutes ses cartes sont jouées
+  const inventeeDone = g => CARDS.every(c => c.g !== g || played.has(c.id));
+  // arc-en-ciel : la famille est complète. Une carte perso rangée dans une des 7 familles doit aussi être jouée, mais n'empêche pas les 6 autres de l'être
+  const holo = i => { const g = groupe(i); return i < NB ? famDone(g) : typeof g === 'number' ? famDone(g) && played.has(cle(i)) : inventeeDone(g); };
+  // à fêter : les 7 familles, et celles qu'on a inventées à partir de deux cartes
+  const completes = () => { const s = doneSet(), g = CARDS.slice(NB).map(c => c.g).filter(q => typeof q === 'string'); g.forEach((q, k) => { if (g.indexOf(q) !== k && inventeeDone(q)) s.add(q); }); return s; };
   function saveCol(){ store.set('lfi-played', [...played]); store.set('lfi-fam', [...famManual]); }
   let colPrete = false;
   function animeMini(el, on, retard){
@@ -2511,13 +2520,12 @@ const Vitrine = (() => {
   }
   // quand une famille (ou les 7) vient d'être complétée : annonce + confettis
   function celebrate(before){
-    const after = doneSet();
-    const fresh = [...after].filter(f => !before.has(f));
+    const fresh = [...completes()].filter(f => !before.has(f)), f = fresh[0];
     if (!fresh.length) return;
-    if (after.size === 7) toast('Les 7 familles !', 'Collection complète. Bravo, et bonnes fêtes !', 3600, true);
-    else toast('Famille complète !', `${FAMS[fresh[0]]} : ses cartes passent en version holographique.`, 2800, false);
+    if (typeof f === 'number' && doneSet().size === 7) toast('Les 7 familles !', 'Collection complète. Bravo, et bonnes fêtes !', 3600, true);
+    else toast('Famille complète !', `${typeof f === 'number' ? FAMS[f] : CARDS.find(c => c.g === f).f} : ses cartes passent en version holographique.`, 2800, false);
   }
-  function changeCol(fn, attente = 0){ const before = doneSet(); fn(); saveCol(); renderCol(); attente ? setTimeout(celebrate, attente, before) : celebrate(before); }
+  function changeCol(fn, attente = 0){ const before = completes(); fn(); saveCol(); renderCol(); attente ? setTimeout(celebrate, attente, before) : celebrate(before); }
   const togglePlayed = () => {
     const avant = holo(cur), visible = !document.querySelector('.sheet.on');
     // l'annonce et les confettis attendent que la carte ait fini de se transformer
@@ -3195,7 +3203,7 @@ const Vitrine = (() => {
         let k = anciennes.find(a => a.id === c.id && a.maj === c.maj);   // pas modifiée : on garde son image déjà prête
         if (!k){
           const el = document.createElement('i'), url = URL.createObjectURL(c.mini);
-          el.style.backgroundImage = `url(${url})`; el.classList.toggle('played', played.has(c.id)); el.classList.toggle('rare', played.has(c.id));
+          el.style.backgroundImage = `url(${url})`; el.classList.toggle('played', played.has(c.id));
           k = { id: c.id, maj: c.maj, n: titre(c.nom), f: c.famille === 'perso' ? phrase(c.famNom) : CARDS[c.famille * 6].f, g: c.famille === 'perso' ? clef(c.famNom) : c.famille, couleur: c.famCouleur, el, url };
         }
         TEXTS.push({ num: c.num, idea: c.idee, args: c.args, c: c.famille === 'perso' ? CartePerso.nuances(c.famCouleur).moyen : famColor(c.famille) });
@@ -3497,7 +3505,7 @@ const Vitrine = (() => {
     $('rTout').addEventListener('click', () => { R.masquees = []; garde(); familles(); refaitMain(); });
     function cartesPerso(){
       $('rPerso').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === R.perso));
-      $('rPersoNote').textContent = R.perso === 'fin' ? 'Après les 42 cartes du jeu, triées par famille.' : 'À la suite des cartes de la même famille. Une famille inventée se range après les 7 autres.';
+      $('rPersoNote').textContent = R.perso === 'fin' ? 'Après les 42 cartes du jeu, par famille et par numéro.' : 'Dans leur famille, par numéro. Une famille inventée se range après les 7 autres.';
     }
     $('rPerso').addEventListener('click', e => { const v = e.target.dataset.v; if (!v || v === R.perso) return; R.perso = v; garde(); cartesPerso(); refaitMain(); });
     // ----- reflets et animations -----
