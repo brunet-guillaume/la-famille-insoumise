@@ -133,6 +133,7 @@
     pointer-events: auto;
     transition: filter .25s, box-shadow .4s;
   }
+  .hand .zone { position: absolute; z-index: -1; top: 70px; bottom: 0; pointer-events: auto; }
   /* étiquette au-dessus de la carte survolée */
   .tip {
     position: fixed; left: 0; z-index: 8; pointer-events: none;
@@ -2082,6 +2083,7 @@ const Vitrine = (() => {
   const handEl = document.getElementById('hand');
   handEl.innerHTML = CARDS.map(c => `<i style="background-image:url(thumbs/${pad(c.p)}.jpg)"></i>`).join('');
   const thumbs = [...handEl.children];
+  const zone = document.createElement('b'); zone.className = 'zone'; handEl.append(zone);   // l'éventail au repos : le survol continue entre deux cartes écartées
   function rangeMain(){
     thumbs.forEach((el, i) => { const r = RANG[i]; el.hidden = r == null; if (r != null){ el.style.zIndex = String(r); el.style.setProperty('--d', `${-(r % 6) * 0.15}s`); } });   // --d : décalage de la bordure qui tourne
     document.body.classList.toggle('seule', MAIN.length < 2);
@@ -2106,6 +2108,8 @@ const Vitrine = (() => {
       const x = x0 + r * H.pas, t = (x - pad0) / large - 0.5;
       H.base[i] = { x, y: t * t * 4 * 22, a: t * 26 };   // arc + rotation de l'éventail
     });
+    zone.style.left = x0 + 'px'; zone.style.width = H.pas * (n - 1) + H.tw + 'px';
+    H.ecart = H.tw * Math.min(0.9, (1.08 - H.pas / H.tw) / 0.865);   // plus les cartes sont espacées, moins les voisines s'écartent : elles touchent toujours la carte levée
   }
   layoutHand();
   window.addEventListener('resize', layoutHand);
@@ -2113,14 +2117,14 @@ const Vitrine = (() => {
     if (!H.sh) H.sh = CARDS.map(() => 0);
     if (!H.up) H.up = CARDS.map(() => 0);
     // position du doigt exprimée en « index de carte » (fractionnaire)
-    const f = H.px == null ? null : (H.px - H.base[MAIN[0]].x - H.tw / 2) / H.pas;
+    const f = H.px == null ? null : Math.max(0, Math.min(MAIN.length - 1, (H.px - H.base[MAIN[0]].x - H.tw / 2) / H.pas));   // au bord, la carte du bout se lève au lieu de s'écarter
     MAIN.forEach((i, r) => {
       const el = thumbs[i], b = H.base[i];
       const k = f == null ? 0 : r - f;
       // seule la carte sous le doigt se lève (les voisines à peine)
       const goal = f == null ? 0 : Math.exp(-(k * k) / 0.22);
       // les voisines s'écartent pour lui laisser la place, de moins en moins loin
-      const push = f == null ? 0 : Math.sign(k) * H.tw * 0.9 * (1 - Math.exp(-(k * k) / 0.5)) * Math.exp(-Math.abs(k) / 14);
+      const push = f == null ? 0 : Math.sign(k) * H.ecart * (1 - Math.exp(-(k * k) / 0.5)) * Math.exp(-Math.abs(k) / 14);
       H.m[i] += (goal - H.m[i]) * Math.min(1, dt * 14);
       H.sh[i] += (push - H.sh[i]) * Math.min(1, dt * 14);
       const m = H.m[i];
