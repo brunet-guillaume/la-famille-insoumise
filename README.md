@@ -1,4 +1,4 @@
-# La Famille Insoumise
+# Jeu des 7 Familles Insoumises
 
 Adaptation numérique **non officielle** du jeu des 7 familles de la France insoumise : 42 cartes holographiques à pencher du doigt, une main en éventail pour retrouver la bonne carte à table, et un mode hors-ligne pour les repas sans réseau.
 
@@ -12,9 +12,12 @@ Adaptation numérique **non officielle** du jeu des 7 familles de la France inso
 - **Cartes holographiques en WebGL** : foil doré, holo arc-en-ciel, fond « cosmos brossé », pastille en glace craquelée, relief de l'encre et reflet, calculés par un shader à partir de masques propres à chaque carte.
 - **Main en éventail** façon tarot et Dock du Mac : on parcourt les cartes du doigt et on tape pour jouer une carte.
 - **Geste** : on penche la carte au doigt, on tape pour la retourner, on pince pour zoomer.
+- **Recherche** : on tape un mot entendu à table, l'app trouve les cartes qui en parlent, jusque dans les arguments.
+- **Carte du jour** : la même pour tout le monde, calculée avec la date.
+- **Partage** : chaque carte part en image, en GIF animé, ou par un lien court qui s'ouvre directement dessus.
 - **Fenêtre i** : l'idée reçue et les arguments de la carte en grand.
 - **Ma collection** : on marque les cartes jouées. Une famille complète passe du doré à l'holo arc-en-ciel.
-- **Crée ta carte** : famille existante ou inventée, arguments, dessin au doigt et photo transformée en illustration. Les cartes restent sur l'appareil et portent la mention « Carte perso ». On les partage en image, en GIF animé, ou par un lien qui contient toute la carte, sans serveur.
+- **Crée ta carte** : famille existante ou inventée, arguments, dessin au doigt et photo transformée en illustration. Les cartes restent sur l'appareil et portent la mention « Carte perso ». Leur lien de partage contient toute la carte, sans serveur.
 - **Réglages** : familles affichées dans la main, place des cartes perso, reflets qui suivent l'inclinaison du téléphone, effets allégés, moins d'animations, sauvegarde et restauration dans un fichier.
 - **Hors-ligne et installable** sur l'écran d'accueil (iPhone et Android). Les mises à jour se font toutes seules.
 

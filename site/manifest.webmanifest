@@ -1,6 +1,6 @@
 {
-  "name": "La Famille Insoumise",
-  "short_name": "LFI",
+  "name": "Jeu des 7 Familles Insoumises",
+  "short_name": "Jeu des 7 Familles Insoumises",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>La Famille Insoumise</title>
+<title>Jeu des 7 Familles Insoumises</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<meta name="apple-mobile-web-app-title" content="LFI">
+<meta name="apple-mobile-web-app-title" content="Jeu des 7 Familles Insoumises">
 <meta name="theme-color" content="#38026f">
 <meta name="description" content="Le jeu des 7 familles pour répondre aux idées reçues pendant les fêtes. Adaptation non officielle du kit de la France insoumise.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lfi.umebrunet.fr/">
-<meta property="og:site_name" content="La Famille Insoumise">
-<meta property="og:title" content="La Famille Insoumise">
-<meta property="og:description" content="Le jeu des 7 familles pour répondre aux idées reçues pendant les fêtes.">
-<meta property="og:image" content="https://lfi.umebrunet.fr/og.jpg">
+<meta property="og:site_name" content="Jeu des 7 Familles Insoumises">
+<meta property="og:title" content="Jeu des 7 Familles Insoumises">
+<meta property="og:description" content="42 cartes pour répondre aux idées reçues pendant les fêtes.">
+<meta property="og:image" content="https://lfi.umebrunet.fr/og.jpg?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -79,6 +79,7 @@
   .info { padding: 0 66px; }
   .info b { display: block; font-size: 17px; font-weight: 650; }
   .info span { font-size: 13px; opacity: .65; }
+  .info #cFam { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
   .info small { display: block; font-size: 11px; opacity: .4; margin-top: 4px; }
   /* lumière derrière la carte quand on la marque comme jouée : des ombres colorées, sans filtre, donc légères à animer */
   .lueur {
@@ -198,20 +199,35 @@
   #prevBtn { left: calc(env(safe-area-inset-left) + 6px); }
   #nextBtn { right: calc(env(safe-area-inset-right) + 6px); }
   body.seule .nav { display: none; }   /* une seule carte dans la main */
-  /* réglages et « Crée ta carte » : au bord de l'écran, sous les flèches ; hauteur réglée par placeNav */
-  #reglBtn { left: calc(env(safe-area-inset-left) + 6px); }
+  /* réglages sous le ?, partage sous le i */
+  #reglBtn, #partBtn { margin-top: calc(40px * var(--k, 1) + 8px); }
+  #reglBtn { left: calc(env(safe-area-inset-left) + 16px); } #partBtn { right: calc(env(safe-area-inset-right) + 16px); }
+  /* où en est le partage (« GIF 45 % », « Lien copié »), sous le bouton */
+  .dit {
+    position: fixed; z-index: 7; right: calc(env(safe-area-inset-right) + 16px); display: flex; align-items: center; gap: 9px; padding: 10px 15px; border-radius: 999px;
+    background: rgba(18,6,28,.9); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 30px rgba(0,0,0,.4); color: var(--texte); font: 600 14px/1.2 system-ui; font-variant-numeric: tabular-nums; cursor: pointer;
+    opacity: 0; translate: 0 -6px; visibility: hidden; transition: opacity .2s, translate .25s cubic-bezier(.3,.7,.3,1), visibility 0s .25s;
+  }
+  .dit.on { opacity: 1; translate: 0 0; visibility: visible; transition-delay: 0s; }
+  .dit .anneau { display: none; width: 14px; height: 14px; border-width: 2px; } .dit.charge .anneau { display: block; }
+  .dit.offre { border-color: var(--lien); }
+  body.zoomed .dit { opacity: 0; pointer-events: none; }
+  /* recherche et « Crée ta carte » : au bord de l'écran, sous les flèches, à portée du pouce ; hauteur réglée par placeNav */
+  #rechBtn { left: calc(env(safe-area-inset-left) + 6px); }
   #plusBtn { right: calc(env(safe-area-inset-right) + 6px); }
-  #reglBtn, #plusBtn { transition: opacity .25s, scale .18s; }
-  :is(#reglBtn, #plusBtn):active { scale: .92; }
+  #rechBtn, #plusBtn, #reglBtn, #partBtn { transition: opacity .25s, scale .18s; }
+  :is(#rechBtn, #plusBtn, #reglBtn, #partBtn):active { scale: .92; }
   #plusBtn svg { transition: rotate .25s cubic-bezier(.3,.7,.3,1); } #plusBtn[aria-expanded=true] svg { rotate: 45deg; }
   .menu { position: fixed; inset: 0; z-index: 8; visibility: hidden; transition: visibility 0s .18s; }
   .menu.on { visibility: visible; transition-delay: 0s; }
   .menu div {
     position: absolute; min-width: 248px; padding: 6px; border-radius: 20px; background: rgba(18,6,28,.88); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 44px rgba(0,0,0,.45);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transform-origin: calc(100% - 20px) 100%; opacity: 0; scale: .86; translate: 0 8px; transition: opacity .16s, scale .22s cubic-bezier(.3,.7,.3,1), translate .22s cubic-bezier(.3,.7,.3,1);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); opacity: 0; scale: .86; translate: 0 8px; transition: opacity .16s, scale .22s cubic-bezier(.3,.7,.3,1), translate .22s cubic-bezier(.3,.7,.3,1);
   }
+  .menu.bas div { translate: 0 -8px; }   /* ouvert vers le bas */
   .menu.on div { opacity: 1; scale: 1; translate: 0 0; }
-  #partageMenu, #gifMenu { z-index: 25; } :is(#partageMenu, #gifMenu) div { transform-origin: 60px 100%; background: #2a1638; }   /* au-dessus de la fenêtre i */
+  .menu p { max-width: 250px; margin: 4px 14px 10px; font: 400 13px/1.4 system-ui; opacity: .65; }
+  #partageMenu, #gifMenu { z-index: 25; } :is(#partageMenu, #gifMenu) div { background: #2a1638; }   /* au-dessus de la fenêtre i */
   .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-radius: 14px; background: none; color: var(--texte); font: 600 16px/1.2 system-ui; text-align: left; cursor: pointer; }
   .menu button:active { background: rgba(255,255,255,.1); } @media (hover: hover) { .menu button:hover { background: rgba(255,255,255,.07); } }
   .menu button:focus-visible { outline: 2px solid var(--lien); outline-offset: -2px; }
@@ -221,8 +237,19 @@
   body.zoomed .tbtn { opacity: 0; pointer-events: none; }
   .info { z-index: 5; }
   /* pastille de progression sous le titre */
+  .rangee { display: flex; justify-content: center; margin-top: 7px; }
+  /* le badge se déplie depuis son étoile, en poussant la pastille de progression */
+  .jour { display: grid; grid-template-columns: 0fr; margin-right: 0; opacity: 0; scale: .7; visibility: hidden; transition: grid-template-columns .4s cubic-bezier(.3,.7,.2,1), margin-right .4s cubic-bezier(.3,.7,.2,1), opacity .22s, scale .4s cubic-bezier(.3,.7,.2,1), visibility 0s .4s; }
+  .jour.on { grid-template-columns: 1fr; margin-right: 8px; opacity: 1; scale: 1; visibility: visible; transition: grid-template-columns .5s cubic-bezier(.3,1.25,.4,1), margin-right .5s cubic-bezier(.3,1.25,.4,1), opacity .3s .06s, scale .5s cubic-bezier(.3,1.5,.4,1), visibility 0s; }
+  .info .jour span {
+    display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; padding: 4px 10px 4px 8px; border-radius: 999px; border: 1px solid rgba(247,208,112,.5); background: rgba(247,208,112,.08);
+    color: #fbe3a6; font: 600 12px/1.2 system-ui; white-space: nowrap; opacity: 1;
+  }
+  .jour svg { flex: none; width: .92em; height: .92em; transition: rotate .7s cubic-bezier(.3,.7,.2,1); } .jour:not(.on) svg { rotate: -144deg; }
+  body.sobre .jour, body.sobre .jour svg { transition: none; } @media (prefers-reduced-motion: reduce) { .jour, .jour.on, .jour svg { transition: none; } }
+  @media (max-width: 374px) { .jour.on + .prog { padding-left: 10px; } .jour.on + .prog i { display: none; } }   /* écran étroit : la place manque entre les boutons */
   .prog {
-    margin: 7px auto 0; width: fit-content; padding: 4px 10px 4px 8px; border-radius: 999px; cursor: pointer;
+    width: fit-content; padding: 4px 10px 4px 8px; border-radius: 999px; cursor: pointer;
     display: flex; align-items: center; gap: 7px;
     background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: inherit;
     font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -352,8 +379,8 @@
   }
   /* quand la barre arrive ou s'en va, la carte et ses boutons glissent au lieu de sauter */
   body.glisse .scene { transition: width .35s, top .35s, margin-left .35s; }
-  body.glisse .nav, body.glisse #plusBtn, body.glisse #reglBtn, body.glisse .playq { transition: top .35s, opacity .25s, border-color .35s, scale .18s; }
-  @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse #plusBtn, body.glisse #reglBtn, body.glisse .playq { transition: none; } }
+  body.glisse .nav, body.glisse #plusBtn, body.glisse #rechBtn, body.glisse .playq { transition: top .35s, opacity .25s, border-color .35s, scale .18s; }
+  @media (prefers-reduced-motion: reduce) { .install, body.glisse .scene, body.glisse .nav, body.glisse #plusBtn, body.glisse #rechBtn, body.glisse .playq { transition: none; } }
   /* écran Ma collection */
   .fams { list-style: none; padding: 0; margin: 10px 0 0; }
   .fams li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.08); }
@@ -400,8 +427,59 @@
   .regl .deux .bouton { border-width: 1.5px; border-color: rgba(255,255,255,.3); }
   @media (prefers-reduced-motion: reduce) { .puces button, .puces i, .bascule input, .bascule input::before { transition: none; } }
   /* effets allégés : le flou derrière les boutons est recalculé à chaque image, car la carte bouge dessous */
-  body.leger :is(.tbtn, .playq, .install, .tip, .menu div) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.leger :is(.tbtn, .playq, .install, .tip, .guide, .menu div) { backdrop-filter: none; -webkit-backdrop-filter: none; }
   :is(body.leger, body.sobre) .hand i.rare::before { animation: none; }
+  /* recherche */
+  .rech { height: 100%; }
+  .rech header { align-items: center; }
+  .rech .champ { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.14); transition: border-color .2s; }
+  .rech .champ:focus-within { border-color: rgba(255,255,255,.4); }
+  .rech .champ svg { flex: none; opacity: .6; }
+  .rech input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 500 17px/1.2 system-ui; appearance: none; -webkit-appearance: none; }
+  .rech input::-webkit-search-cancel-button { display: none; }
+  .rech input::placeholder { color: rgba(244,239,249,.45); }
+  .rech h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rech .puces { margin: 12px 0 4px; } .rech .puces[hidden] { display: none; }
+  .rech .puces button { padding: 9px 13px; color: var(--texte); }
+  .rech .puces button:active { background: rgba(255,255,255,.1); }
+  .sheet .resultats { list-style: none; margin: 8px 0 0; padding: 0; }
+  .sheet .resultats li { margin: 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .resultats button { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 11px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+  .resultats button:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; border-radius: 8px; }
+  .resultats img { flex: none; width: 46px; height: 65px; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .resultats b { display: block; font: 600 16px/1.35 system-ui; } .resultats b::first-letter { text-transform: uppercase; }
+  .resultats small { display: block; margin-top: 3px; font: 400 13px/1.35 system-ui; opacity: .65; }
+  .resultats q { display: block; margin-top: 5px; font: 400 14px/1.4 system-ui; opacity: .8; quotes: none; }
+  .resultats mark { background: rgba(176,140,255,.28); color: inherit; border-radius: 3px; box-shadow: 0 0 0 1.5px rgba(176,140,255,.28); }
+  @media (hover: hover) { .resultats button:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.4); } }
+  .rech .bouton[hidden] { display: none; } .rech .bouton { margin-top: 16px; }
+  /* premier lancement : une bulle sur le bas de la carte, et un doigt qui montre le geste */
+  .guide {
+    position: fixed; left: 50%; z-index: 9; width: max-content; max-width: min(330px, 100vw - 48px); box-sizing: border-box; padding: 14px 16px 10px; border-radius: 20px; text-align: center;
+    background: rgba(18,6,28,.9); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 14px 44px rgba(0,0,0,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    translate: -50% 0; opacity: 0; scale: .92; transition: opacity .25s, scale .35s cubic-bezier(.3,1.4,.5,1); pointer-events: none;
+  }
+  .guide.on { opacity: 1; scale: 1; }
+  .guide b { display: block; font: 650 16px/1.35 system-ui; text-wrap: balance; }
+  .guide div { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 8px; }
+  .guide i { display: flex; gap: 6px; }
+  .guide i span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .3s; } .guide i .on { background: #fff; }
+  .guide button { padding: 6px 0; border: 0; background: none; color: inherit; font: 500 14px/1.2 system-ui; opacity: .65; cursor: pointer; pointer-events: none; }
+  .guide.on button { pointer-events: auto; }
+  .guide.fin div { display: none; } .guide.fin { padding-bottom: 14px; }
+  .doigt {
+    position: fixed; z-index: 9; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.5), rgba(255,255,255,.16) 70%); border: 2px solid rgba(255,255,255,.9); box-shadow: 0 4px 18px rgba(0,0,0,.4); box-sizing: border-box;
+  }
+  .doigt.main { animation: doigtMain 2.8s ease-in-out infinite; } .doigt.penche { animation: doigtPenche 3.2s ease-in-out infinite; } .doigt.touche { animation: doigtTouche 1.8s ease-in-out infinite; }
+  .doigt.pause { animation: none; }
+  @keyframes doigtMain { 0% { opacity: 0; translate: -90px 0; scale: 1.3; } 15% { opacity: 1; translate: -90px 0; scale: 1; } 75% { opacity: 1; translate: 90px 0; scale: 1; } 90%, 100% { opacity: 0; translate: 90px 0; scale: 1.3; } }
+  @keyframes doigtPenche { 0% { opacity: 0; translate: 0 0; scale: 1.3; } 12% { opacity: 1; translate: 0 0; scale: 1; } 35% { translate: -70px -20px; } 70% { translate: 70px 24px; opacity: 1; scale: 1; } 88%, 100% { opacity: 0; translate: 70px 24px; scale: 1.3; } }
+  @keyframes doigtTouche { 0%, 20% { opacity: 0; scale: 1.5; } 45% { opacity: 1; scale: 1; } 55% { opacity: 1; scale: .84; } 85%, 100% { opacity: 0; scale: 1.5; } }
+  body.sobre .doigt:not(.pause) { animation: none; opacity: .9; }
+  @media (prefers-reduced-motion: reduce) { .guide { transition: none; } }
+  body.zoomed :is(.guide, .doigt) { opacity: 0; pointer-events: none; }
+  #guideBtn { margin: 14px 0 4px; }
   /* annonce + confettis */
   .toast {
     position: fixed; left: 50%; top: 42%; z-index: 30; transform: translate(-50%, -50%) scale(.9);
@@ -491,7 +569,7 @@
   }
   .bouton:active { scale: .985; }
   .bouton[hidden] { display: none; }
-  .modif { margin: 16px 0 10px; } .sheet .note.modif { margin: 0 0 16px; }
+  .actions { margin: 16px 0 10px; } .sheet .note.modif { margin: 0 0 16px; }
   .sheet .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .sheet .deux .bouton { padding-inline: 10px; }
   .sheet .note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; opacity: .65; }
@@ -505,7 +583,7 @@
   .recu ol { max-width: 330px; margin: 4px auto 0; } .recu ol[hidden] { display: none; }
   .recu .rond { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: 0 2px; border-radius: 50%; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); vertical-align: -7px; }
   .recu p { text-align: center; } .recu .bouton { margin-top: 16px; }
-  #infoSheet:not(.mienne) .modif, #infoSheet.mienne :is(.kit, .signal) { display: none; }   /* carte perso : rien à voir avec le kit */
+  #infoSheet:not(.mienne) :is(.modif, #modifBtn), #infoSheet.mienne :is(.kit, .signal) { display: none; } #infoSheet:not(.mienne) .actions { grid-template-columns: 1fr; }   /* carte perso : rien à voir avec le kit */
   .creer { height: 100%; }
   .creer canvas { position: static; inset: auto; touch-action: auto; }   /* annule la règle de la grande carte */
   .creer .apercu { position: sticky; top: 62px; z-index: 1; margin: 0 -22px; padding: 2px 22px 14px; text-align: center; background: linear-gradient(var(--fenetre) 88%, rgba(22,9,31,0)); }
@@ -621,7 +699,7 @@
   /* ordinateur et grande tablette : tout grandit avec la hauteur de la fenêtre (--k, calculé dans layoutHand) */
   @media (min-width: 900px) and (min-height: 640px) {
     .info b { font-size: calc(17px * var(--k)); } .info span { font-size: calc(13px * var(--k)); } .info small { font-size: calc(11px * var(--k)); }
-    .prog, .info .prog span { font-size: calc(12px * var(--k)); }
+    .prog, .info .prog span, .info .jour span { font-size: calc(12px * var(--k)); }
     .prog i b { width: calc(7px * var(--k)); height: calc(7px * var(--k)); }
     .tbtn { width: calc(40px * var(--k)); height: calc(40px * var(--k)); font-size: calc(19px * var(--k)); }
     .tbtn svg { width: calc(16px * var(--k)); height: auto; }
@@ -642,7 +720,7 @@
 </style>
 </head>
 <body>
-<div class="info"><b id="cName">…</b><span id="cFam"></span><button class="prog" id="colBtn" aria-label="Ma collection"><i id="progDots"></i><span id="progTxt">0 / 7</span></button><small id="hint">Penche la carte au doigt · tape pour la retourner</small></div>
+<div class="info"><b id="cName">…</b><span id="cFam"></span><div class="rangee"><div class="jour" id="jourTag"><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .8l2.2 4.7 5.1.6-3.8 3.5 1 5.1L8 12.2l-4.5 2.5 1-5.1L.7 6.1l5.1-.6z"/></svg>Carte du jour</span></div><button class="prog" id="colBtn" aria-label="Ma collection"><i id="progDots"></i><span id="progTxt">0 / 7</span></button></div><small id="hint">Penche la carte au doigt · tape pour la retourner</small></div>
 <div class="install" id="install" role="region" aria-label="Installer l'app" hidden>
   <img src="icon-192.png?v=2" alt="">
   <button class="txt" id="installTxt">Installer l'app<span id="installSub">Plein écran, même sans réseau</span></button>
@@ -665,9 +743,12 @@
 <div class="hand" id="hand"></div>
 <button class="tbtn" id="helpBtn" aria-label="Aide">?</button>
 <button class="playq" id="playQuick"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
+<button class="tbtn" id="rechBtn" aria-label="Chercher une carte"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14"/></svg></button>
 <button class="tbtn" id="reglBtn" aria-label="Réglages"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6.48 3.08L6.83 1.20L9.17 1.20L9.52 3.08L10.40 3.44L11.98 2.37L13.63 4.02L12.56 5.60L12.92 6.48L14.80 6.83L14.80 9.17L12.92 9.52L12.56 10.40L13.63 11.98L11.98 13.63L10.40 12.56L9.52 12.92L9.17 14.80L6.83 14.80L6.48 12.92L5.60 12.56L4.02 13.63L2.37 11.98L3.44 10.40L3.08 9.52L1.20 9.17L1.20 6.83L3.08 6.48L3.44 5.60L2.37 4.02L4.02 2.37L5.60 3.44z"/><circle cx="8" cy="8" r="2.1"/></svg></button>
 <button class="tbtn" id="plusBtn" aria-label="Ajouter une carte" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button class="tbtn" id="infoBtn" aria-label="Texte de la carte">i</button>
+<button class="tbtn" id="partBtn" aria-label="Partager la carte" aria-haspopup="menu" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9.6V1.6M5.2 4.2L8 1.4l2.8 2.8M5 6.8H3.2v7.6h9.6V6.8H11"/></svg></button>
+<button class="dit" id="partDit"><i class="anneau"></i><span role="status"></span></button>
 <button class="tbtn nav" id="prevBtn" aria-label="Carte précédente"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="tbtn nav" id="nextBtn" aria-label="Carte suivante"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="menu" id="plusMenu"><div role="menu" aria-label="Ajouter une carte">
@@ -678,18 +759,23 @@
   <button role="menuitem" id="menuImage"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><circle cx="7" cy="8" r="1.4"/><path d="M3 14.5l4-3.6 2.6 2.2 3.4-3.6 4.2 4"/></svg><span></span></button>
   <button role="menuitem" id="menuGif"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><path d="M8.3 7.4v5.2l4.2-2.6z"/></svg><span></span></button>
   <button role="menuitem" id="menuLien"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.4 11.6a3.4 3.4 0 0 0 4.8 0l2.9-2.9a3.4 3.4 0 0 0-4.8-4.8l-1 1M11.6 8.4a3.4 3.4 0 0 0-4.8 0l-2.9 2.9a3.4 3.4 0 0 0 4.8 4.8l1-1"/></svg><span></span></button>
+  <p id="menuNote" hidden>Toute personne qui a le lien peut ouvrir la carte<span class="siPhoto" hidden> et voir la photo</span>.</p>
 </div></div>
 <div class="menu" id="gifMenu"><div role="menu" aria-label="Qualité du GIF">
   <button role="menuitem" data-q="leger">Léger<small>environ 3 Mo</small></button>
   <button role="menuitem" data-q="fluide">Fluide<small>environ 8 Mo</small></button>
   <button role="menuitem" data-q="hd">Haute qualité<small>environ 16 Mo</small></button>
 </div></div>
+<div class="doigt" id="doigt" hidden></div>
+<div class="guide" id="guide" hidden><b role="status"></b><div><i aria-hidden="true"><span></span><span></span><span></span></i><button type="button">Passer</button></div></div>
 <div class="sheet-bg" id="sheetBg"></div>
 <section class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <header><h2 id="helpTitle">Comment ça marche</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
   <p>Une idée reçue à table ? Trouve la carte qui y répond et sers-toi de ses arguments. 42 cartes, 7 familles de proches.</p>
+  <button type="button" class="bouton" id="guideBtn">Montre-moi les gestes</button>
   <h3>Les gestes</h3>
   <ul class="plain">
+    <li><b>Chercher une carte</b> : la loupe, à gauche sous la grande carte. Tape un mot entendu à table (retraites, SMIC, nucléaire…), l'app trouve les cartes qui en parlent.</li>
     <li><b>Choisir une carte</b> : fais glisser le doigt sur l'éventail en bas, la carte sous ton doigt se lève avec son nom. Lâche pour la jouer au centre.</li>
     <li><b>Pencher la carte</b> : pose le doigt sur la grande carte et déplace-le, les reflets holographiques bougent.</li>
     <li><b>Retourner la carte</b> : un tap sur la grande carte.</li>
@@ -697,16 +783,18 @@
     <li><b>Carte suivante / précédente</b> : les flèches de chaque côté de la grande carte.</li>
     <li><b>Ma collection</b> : la pastille sous le titre. Marque les cartes jouées avec le bouton sous la grande carte ; une famille complète passe en version holographique arc-en-ciel, les tiennes aussi.</li>
     <li><b>Lire le texte en grand</b> : le bouton <b>i</b> en haut à droite affiche les arguments de la carte au centre.</li>
+    <li><b>Partager</b> : le bouton sous le <b>i</b>. La carte au centre part en image, en GIF animé, ou par un lien qui s'ouvre directement dessus.</li>
+    <li><b>Carte du jour</b> : à chaque ouverture, l'app montre la carte du jour, la même pour tout le monde. Les 42 y passent, l'une après l'autre.</li>
   </ul>
   <h3>Crée ta carte</h3>
   <ul class="plain">
     <li><b>Créer</b> : le bouton <b>+</b> sous la grande carte, puis <b>Créer une carte</b>. Choisis une famille ou invente la tienne, écris tes arguments, puis dessine ou ajoute une photo. Ta carte se range au bout de ta main, ou avec sa famille si tu préfères (dans les réglages).</li>
-    <li><b>Modifier ou partager</b> : le bouton <b>i</b> quand ta carte est au centre. Elle part en image, en GIF animé ou par un lien. Toute personne qui a le lien peut ouvrir la carte et l'ajouter aux siennes.</li>
+    <li><b>Modifier ou partager</b> : le bouton <b>i</b> quand ta carte est au centre. Elle se partage comme les autres. Toute personne qui a le lien peut ouvrir la carte et l'ajouter aux siennes.</li>
     <li><b>Recevoir une carte</b> : ouvre le lien. Sur iPhone, il s'ouvre toujours dans Safari : touche <b>Envoyer dans l'app</b>, puis, dans l'app, <b>+</b> et <b>Coller une carte reçue</b>.</li>
     <li><b>Où sont mes cartes ?</b> Seulement sur ton appareil, rien n'est stocké en ligne. Supprimer l'app ou effacer les données du navigateur les efface aussi : pour les garder, fais une sauvegarde dans les réglages.</li>
   </ul>
   <h3>Réglages</h3>
-  <p>La roue crantée, à gauche sous la grande carte : choisis les familles à garder dans ta main et la place de tes cartes perso, fais bouger les reflets en penchant ton téléphone, allège les effets si l'app rame, et sauvegarde ta collection dans un fichier.</p>
+  <p>La roue crantée, en haut à gauche : choisis les familles à garder dans ta main et la place de tes cartes perso, fais bouger les reflets en penchant ton téléphone, allège les effets si l'app rame, et sauvegarde ta collection dans un fichier.</p>
   <h3 id="aideIphone">Installer l'app sur iPhone</h3>
   <ol>
     <li>Ouvre la page dans <b>Safari</b>.</li>
@@ -735,8 +823,8 @@
   </header>
   <p class="idea" id="iIdea"></p>
   <ul class="args" id="iArgs"></ul>
-  <div class="deux modif"><button class="bouton" id="partageBtn" aria-haspopup="menu" aria-expanded="false"><i class="anneau"></i><span>Partager</span></button><button class="bouton" id="modifBtn">Modifier</button></div>
-  <p class="note modif">Toute personne qui a le lien peut ouvrir la carte<span id="partagePhoto" hidden> et voir la photo</span>.<span id="partageLong" hidden> Ce lien est long : certaines applis peuvent le couper ou le refuser. Dans ce cas, envoie plutôt l'image.</span></p>
+  <div class="deux actions"><button class="bouton" id="partageBtn" aria-haspopup="menu" aria-expanded="false"><i class="anneau"></i><span>Partager</span></button><button class="bouton" id="modifBtn">Modifier</button></div>
+  <p class="note modif">Toute personne qui a le lien peut ouvrir la carte<span class="siPhoto" hidden> et voir la photo</span>.<span id="partageLong" hidden> Ce lien est long : certaines applis peuvent le couper ou le refuser. Dans ce cas, envoie plutôt l'image.</span></p>
   <p class="kit">Arguments à jour sur le <a href="https://melenchon2027.fr/7familles">kit officiel</a>.</p>
   <p class="signal"><a data-signal="carte"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 13V1.5h7.5L8.6 4.4l1.9 2.9H3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signaler une mise à jour du kit</a><button type="button" data-mail aria-label="Copier l'adresse mail"></button></p>
   <button class="playbtn" id="playBtn"><svg class="coche" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/><path class="trait" pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg><span class="txts" aria-hidden="true"><span>J'ai joué cette carte</span><span>Carte jouée</span></span></button>
@@ -751,6 +839,13 @@
   <div class="deux"><button class="bouton" id="creerBtn">Crée ta carte</button><button class="bouton" id="collerBtn">Coller un lien</button></div>
   <div class="colle" id="colle" hidden><label><span id="colleTxt" role="status"></span><textarea id="colleChamp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…"></textarea></label></div>
   <button class="reset" id="resetBtn">Remettre la collection à zéro</button>
+</section>
+<section class="sheet rech" id="rechSheet" role="dialog" aria-modal="true" aria-labelledby="rechTitle">
+  <header><h2 id="rechTitle">Chercher une carte</h2><label class="champ"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14"/></svg><input type="search" id="rechChamp" aria-label="Chercher une carte" placeholder="On me parle de…" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+  <div class="puces" id="rechThemes"></div>
+  <p class="note" id="rechNote" role="status"></p>
+  <ul class="resultats" id="rechListe"></ul>
+  <button type="button" class="bouton" id="rechCree" hidden>Crée la carte qui manque</button>
 </section>
 <section class="sheet regl" id="reglSheet" role="dialog" aria-modal="true" aria-labelledby="reglTitle">
   <header><h2 id="reglTitle">Réglages</h2><button class="x" data-close aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
@@ -1763,11 +1858,14 @@ const Lien = (() => {
 const Vitrine = (() => {
   const TRAME = 12, MARGE = 160;   // force de la trame qui adoucit les dégradés ; écart de couleur en dessous duquel un pixel n'est pas redessiné
   // vue : { front, mask (images), S (réglages du shader), or (1 doré, 0 arc-en-ciel) } ; l : largeur en pixels
-  const hauteur = l => Math.round(l * 1.352), CADRE = 1.235;   // la carte est centrée dans un cadre de 1,235 fois la largeur, la mention occupe le reste
+  const hauteur = l => Math.round(l * 1.34), CADRE = 1.235;   // la carte est centrée dans un cadre de 1,235 fois la largeur, la mention occupe le reste
   const ADRESSE = 'lfi.umebrunet.fr';   // la vraie, même depuis un site d'essai : c'est par là que les gens découvrent l'app
   // chacun écrit ce qu'il veut sur sa carte : elle ne doit pas passer pour un visuel officiel
-  const MENTION = ['Carte personnelle, non officielle.', 'Ni produite ni validée par La France insoumise ou la campagne Mélenchon 2027.'];
-  function scene({ front, mask, S, or }, l, fois = 2) {   // fois : rendu plus grand puis réduit, pour lisser texte et reflets
+  const MENTION = {
+    perso: ['Carte personnelle, non officielle.', 'Ni produite ni validée par La France insoumise ou la campagne Mélenchon 2027.'],
+    jeu: ['Carte du jeu des 7 familles © La France insoumise.', 'Image faite avec une adaptation bénévole et non officielle.']
+  };
+  function scene({ front, mask, S, or, perso }, l, fois = 2) {   // fois : rendu plus grand puis réduit, pour lisser texte et reflets
     const h = hauteur(l), cadre = l * CADRE, toile = document.createElement('canvas'), fin = document.createElement('canvas'); fin.width = l; fin.height = h; toile.width = l * fois; toile.height = h * fois;
     const o = { antialias: false, preserveDrawingBuffer: true }, gl2 = toile.getContext('webgl2', o), gl = gl2 || toile.getContext('webgl', o), x = fin.getContext('2d', { willReadFrequently: true });
     const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; }, prog = gl.createProgram();
@@ -1794,8 +1892,8 @@ const Vitrine = (() => {
     halo(-.08, 1.3, .66, [[0, '#4C0297'], [.45, 'rgba(76,2,151,.5)'], [1, 'rgba(76,2,151,0)']]);
     x.save(); x.shadowColor = 'rgba(10,2,18,.6)'; x.shadowBlur = H * .05; x.shadowOffsetX = 2 * l; x.shadowOffsetY = H * .022; x.translate(-2 * l, 0);   // la forme reste hors du cadre : seule son ombre se voit
     { const a = (l - L) / 2, b = (cadre - H) / 2, r = L * .05; x.fillStyle = '#000'; x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + L, b, a + L, b + H, r); x.arcTo(a + L, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + L, b, r); x.fill(); } x.restore();
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `${l * .036}px perso-texte, sans-serif`; x.fillText(ADRESSE, l / 2, l * 1.247);
-    x.fillStyle = 'rgba(255,255,255,.78)'; x.font = `${l * .0235}px perso-texte, sans-serif`; MENTION.forEach((s, k) => x.fillText(s, l / 2, l * (1.288 + k * .031), l * .92));
+    x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.82)'; x.font = `${l * .0255}px perso-texte, sans-serif`; x.fillText(ADRESSE, l / 2, l * 1.238);
+    x.fillStyle = 'rgba(255,255,255,.62)'; x.font = `${l * .0225}px perso-texte, sans-serif`; MENTION[perso ? 'perso' : 'jeu'].forEach((s, k) => x.fillText(s, l / 2, l * (1.278 + k * .029), l * .92));
     const fond = document.createElement('canvas'); fond.width = l; fond.height = h; fond.getContext('2d').drawImage(fin, 0, 0);
 
     return {
@@ -2052,7 +2150,20 @@ const Vitrine = (() => {
   loadImg(BACK_SRC).then(im => { gl.activeTexture(gl.TEXTURE0); backTex = makeTex(im, true); });
   gl.uniform1i(u.tex, 0);
   gl.uniform1i(u.mask, 1);
-  let cur = MAIN[0], shownTex = null;
+  // ---------- carte du jour : la même pour tout le monde, sans serveur ----------
+  // un pas de 11 dans les 42 cartes passe par chacune avant de recommencer, en changeant de famille ; à Noël, la carte qui en parle
+  function carteDuJour(){
+    const d = new Date(), jour = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), noel = TEXTS.slice(0, NB).findIndex(t => /Noël/.test(t.idea));
+    let i = noel >= 0 && d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25) ? noel : jour * 11 % NB;
+    for (let k = 0; k < NB; k++, i = (i + 1) % NB) if (RANG[i] != null) return { jour, i };   // sa famille est masquée : la suivante
+    return { jour, i: -1 };
+  }
+  let JOUR = carteDuJour();
+  // lien vers une carte du jeu : « …/#20 », sa place dans les 42. Renvoie son index, ou -1
+  function carteDuLien(texte){ const m = /(?:^|\/)#(\d{1,2})(?![\w-])/.exec((texte || '').trim()), n = m ? +m[1] : 0; return n && n <= NB ? n - 1 : -1; }
+  const parLien = carteDuLien(location.hash);
+  if (parLien >= 0 && RANG[parLien] == null){ R.masquees = R.masquees.filter(g => g !== groupe(parLien)); store.set('lfi-reglages', R); ordonne(); }
+  let cur = parLien >= 0 ? parLien : JOUR.i < 0 ? MAIN[0] : JOUR.i, shownTex = null;
   let chosen = cur;   // carte choisie dans la main : change tout de suite, sans attendre l'animation
   const voisine = (i, d) => MAIN[(RANG[i] + d + MAIN.length) % MAIN.length];
   function show(i){
@@ -2121,6 +2232,7 @@ const Vitrine = (() => {
   }
   layoutHand();
   window.addEventListener('resize', layoutHand);
+  window.addEventListener('resize', () => label(cur));
   function drawHand(dt){
     if (!H.sh) H.sh = CARDS.map(() => 0);
     if (!H.up) H.up = CARDS.map(() => 0);
@@ -2181,7 +2293,15 @@ const Vitrine = (() => {
   }
   function label(i, hover){
     document.getElementById('cName').textContent = CARDS[i].n;
-    document.getElementById('cFam').textContent = place(i);
+    // toujours sur une ligne, sinon la grande carte perd de la place : un nom long est écrit un peu plus petit, puis sans le « 20 / 42 »
+    const fam = document.getElementById('cFam'), texte = place(i); fam.textContent = texte; fam.style.fontSize = '';
+    if (texte.length > 32){
+      const deborde = () => fam.scrollWidth > fam.clientWidth, plein = parseFloat(getComputedStyle(fam).fontSize);
+      const serre = () => { for (let q = plein; deborde() && q > plein - 2.5; ) fam.style.fontSize = (q -= .25) + 'px'; };   // par pas : la police du système s'élargit en rapetissant
+      serre(); if (deborde() && i < NB){ fam.textContent = CARDS[i].f; fam.style.fontSize = ''; serre(); }
+    }
+    document.getElementById('jourTag').classList.toggle('on', i === JOUR.i);
+    if (!hover && carteDuLien(location.hash) >= 0 && carteDuLien(location.hash) !== i) history.replaceState(null, '', location.pathname + location.search);   // on est passé à une autre carte que celle du lien
     document.getElementById('cName').style.opacity = hover && i !== cur ? .7 : 1;
   }
   handEl.addEventListener('pointerdown', e => {
@@ -2260,6 +2380,13 @@ const Vitrine = (() => {
     if (CARDS[i] !== avant){ const tex = await loadCard(i).catch(() => null); if (tex && cur === i && !anim){ shownTex = tex; flip = flipVel = flipTarget = 0; } }
     if (cur === i) voisines(i);
     label(cur); renderCol();
+  }
+  // une carte choisie ailleurs que dans la main : si sa famille est masquée, elle est de nouveau affichée. Renvoie vrai dans ce cas
+  async function montre(i){
+    const cachee = RANG[i] == null;
+    if (cachee){ R.masquees = R.masquees.filter(g => g !== groupe(i)); store.set('lfi-reglages', R); await refaitMain(); }
+    if (i !== cur) select(i);
+    return cachee;
   }
   const pose = async () => { while (anim || ghostAnim) await new Promise(ok => setTimeout(ok, 60)); };   // attend que la carte soit posée
   // après un réglage : la carte du centre reste, sauf si elle n'est plus dans la main
@@ -2633,7 +2760,7 @@ const Vitrine = (() => {
     document.getElementById('iIdea').textContent = tx.idea;
     const ul = document.getElementById('iArgs'); ul.textContent = '';
     tx.args.forEach(a => { const li = document.createElement('li'); li.textContent = a; ul.appendChild(li); });
-    if (c.id) creer.prepareLien(c);
+    creer.prepareLien(c);
     renderCol();
   }
   function showSheet(id){
@@ -2658,15 +2785,16 @@ const Vitrine = (() => {
   // place la grande carte entre le bas du bloc du haut (ou de la barre d'installation) et le bouton « carte jouée » au-dessus de la main
   function layoutCard(){
     const info = document.querySelector('.info').getBoundingClientRect();
+    const coin = document.getElementById('reglBtn').getBoundingClientRect(), sous = (y, gauche) => gauche < coin.right + 6 ? Math.max(y, coin.bottom + 8) : y;   // rien ne passe sur la roue crantée
     let top = info.bottom + 18;
     if (!barre.hidden && !barre.classList.contains('off')){
-      barre.style.top = (info.bottom + 10) + 'px';
-      top = info.bottom + 10 + barre.offsetHeight + 14;
+      const y = sous(info.bottom + 10, (innerWidth - barre.offsetWidth) / 2); barre.style.top = y + 'px';
+      top = y + barre.offsetHeight + 14;
     }
     const handTop = handEl.getBoundingClientRect().top + 70 - H.th * 0.3;
     const bottom = handTop - 36 * H.k - 2 * 16;   // place du bouton, avec une marge au-dessus et en dessous
-    const h = Math.max(160, bottom - top);
-    const w = Math.min(innerWidth * 0.82, 380 * H.k, h / 1.4094);
+    const taille = () => Math.min(innerWidth * 0.82, 380 * H.k, Math.max(160, bottom - top) / 1.4094);
+    let w = taille(); top = sous(top, (innerWidth - w) / 2); w = taille(); const h = Math.max(160, bottom - top);
     const haut = top + (h - w * 1.4094) / 2;
     scene.style.setProperty('--w', w + 'px');
     scene.style.top = haut + 'px';
@@ -2679,7 +2807,8 @@ const Vitrine = (() => {
     const pq = document.getElementById('playQuick');
     largeurJoue();   // la taille du texte dépend de l'écran
     const bh = pq.offsetHeight || 36;
-    const pt = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2), coins = [document.getElementById('reglBtn'), document.getElementById('plusBtn')];
+    const pt = Math.max(bas + 16, (bas + handTop) / 2 - bh / 2), coins = [document.getElementById('rechBtn'), document.getElementById('plusBtn')];
+    document.getElementById('partDit').style.top = document.getElementById('partBtn').getBoundingClientRect().bottom + 10 + 'px';
     pq.style.top = pt + 'px'; coins.forEach(b => b.style.top = pt + (bh - b.offsetHeight) / 2 + 'px');
   }
 
@@ -3161,8 +3290,7 @@ const Vitrine = (() => {
     async function arrive(id, titre){
       const i = CARDS.findIndex(c => c.id === id); if (i < 0) return;
       let texte = `Elle est ${ouVa(groupe(i))}.`;
-      if (RANG[i] == null){ R.masquees = R.masquees.filter(g => g !== groupe(i)); store.set('lfi-reglages', R); await refaitMain(); texte += ' Sa famille est de nouveau affichée.'; }
-      if (i !== cur) select(i);
+      if (await montre(i)) texte += ' Sa famille est de nouveau affichée.';
       if (!titre) return;
       setTimeout(() => { if (cur === i && !anim) lancerEclat(false); }, 800);
       setTimeout(toast, 2700, titre, texte, 2600, false);
@@ -3248,15 +3376,19 @@ const Vitrine = (() => {
     }
     // préparé dès l'ouverture de la fenêtre : l'iPhone n'ouvre le menu de partage que si on le lui demande tout de suite après le toucher
     let pret = { cle: '', url: '' };
+    // où en est le partage : dans le bouton de la fenêtre i, et sous celui de l'écran principal
+    const avise = (texte = 'Partager', charge) => { bouton('partageBtn', texte, charge); if (texte !== 'Partager') bouton('partDit', texte, charge); $('partDit').classList.toggle('on', texte !== 'Partager'); $('partDit').classList.toggle('offre', !!offre); };
     function prepareLien(c){
-      const cle = c.id + c.maj; if (pret.cle === cle) return;
-      const p = pret = { cle, url: '', c, prets: {}, faits: {} }; offre = null; bouton('partageBtn', 'Partager'); $('partagePhoto').hidden = $('partageLong').hidden = true;
-      p.attente = lien(c.id).then(({ url, photo }) => { p.url = url; if (p === pret){ $('partagePhoto').hidden = !photo; $('partageLong').hidden = url.length < 1000; } }).catch(() => {});
+      const cle = c.id ? c.id + c.maj : 'jeu' + CARDS.indexOf(c); if (pret.cle === cle) return;
+      const p = pret = { cle, url: '', c, prets: {}, faits: {} }, siPhoto = oui => document.querySelectorAll('.siPhoto').forEach(s => { s.hidden = !oui; });
+      clearTimeout(dire); offre = null; avise(); siPhoto(false); $('partageLong').hidden = true;
+      if (!c.id){ p.url = `${location.origin}${location.pathname}#${CARDS.indexOf(c) + 1}`; return; }
+      p.attente = lien(c.id).then(({ url, photo }) => { p.url = url; if (p === pret){ siPhoto(photo); $('partageLong').hidden = url.length < 1000; } }).catch(() => {});
     }
     // la carte penchée, avec ses reflets : une image, ou une boucle animée
     const GIFS = { leger: { l: 360, nb: 56, delai: 5 }, fluide: { l: 480, nb: 94, delai: 3 }, hd: { l: 720, nb: 94, delai: 3 } };   // delai en centièmes de seconde
-    const vue = async p => { const [d] = await Promise.all([imagesDe(p.c), CartePerso.charge()]); return { front: d[0], mask: d[1], S, or: p.or }; };
-    const fichier = (p, b, ext) => new File([b], `carte-${p.c.n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perso'}.${ext}`, { type: b.type });
+    const vue = async p => { const [d] = await Promise.all([imagesDe(p.c), CartePerso.charge()]); return { front: d[0], mask: d[1], S, or: p.or, perso: !!p.c.id }; };
+    const fichier = (p, b, ext) => new File([b], `carte-${p.c.id ? '' : CARDS.indexOf(p.c) + 1 + '-'}${p.c.n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perso'}.${ext}`, { type: b.type });
     // p.prets garde les fichiers finis et p.faits les calculs en cours ; un seul GIF à la fois : en choisir un autre arrête le précédent
     function prepareImage(p){
       const prets = p.prets;
@@ -3280,14 +3412,14 @@ const Vitrine = (() => {
       })().catch(() => {}).then(() => { if (p.tour === tour) p.gif = ''; });
     }
     let dire = 0;
-    const signale = s => { bouton('partageBtn', s); clearTimeout(dire); dire = setTimeout(() => bouton('partageBtn', 'Partager'), 2200); };
+    const signale = s => { avise(s); clearTimeout(dire); dire = setTimeout(() => avise(), 2200); };
     async function copie(u){
       let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
       signale(ok ? 'Lien copié' : 'Impossible ici');
     }
     const auDoigt = () => navigator.share && matchMedia('(pointer: coarse)').matches;
     $('menuLien').addEventListener('click', async () => {
-      const p = pret; p.suit = null; if (!p.url){ bouton('partageBtn', 'Un instant…', true); await p.attente; bouton('partageBtn', 'Partager'); }
+      const p = pret; p.suit = null; if (!p.url){ avise('Un instant…', true); await p.attente; avise(); }
       if (!p.url) return signale('Impossible ici');
       if (!auDoigt()) return copie(p.url);
       try { await navigator.share({ url: p.url }); } catch (e) { if (e.name !== 'AbortError') copie(p.url); }
@@ -3296,20 +3428,20 @@ const Vitrine = (() => {
     async function envoie(f, quoi){
       if (auDoigt() && navigator.canShare && navigator.canShare({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) {
         if (e.name === 'AbortError') return;
-        if (e.name === 'NotAllowedError'){ clearTimeout(dire); offre = [f, quoi]; return bouton('partageBtn', 'Envoyer ' + quoi); }
+        if (e.name === 'NotAllowedError'){ clearTimeout(dire); offre = [f, quoi]; return avise('Envoyer ' + quoi); }
       }
       telecharge(f); signale('Téléchargé');
     }
     function telecharge(f){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     $('menuImage').addEventListener('click', async () => {
-      const p = pret; p.suit = null; if (!p.prets.image){ clearTimeout(dire); bouton('partageBtn', 'Un instant…', true); await prepareImage(p); if (p !== pret) return; bouton('partageBtn', 'Partager'); }
+      const p = pret; p.suit = null; if (!p.prets.image){ clearTimeout(dire); avise('Un instant…', true); await prepareImage(p); if (p !== pret) return; avise(); }
       if (p.prets.image) envoie(p.prets.image, "l'image"); else signale('Impossible ici');
     });
     $('gifMenu').querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
       const p = pret, q = b.dataset.q;
       if (!p.prets[q]){
-        const fin = prepareGif(p, q), dis = p.suit = n => bouton('partageBtn', n ? `GIF ${Math.round(n * 100)} %` : 'Un instant…', true);
-        clearTimeout(dire); dis(p.avance); await fin; if (p !== pret || p.suit !== dis) return; p.suit = null; bouton('partageBtn', 'Partager');
+        const fin = prepareGif(p, q), dis = p.suit = n => avise(n ? `GIF ${Math.round(n * 100)} %` : 'Un instant…', true);
+        clearTimeout(dire); dis(p.avance); await fin; if (p !== pret || p.suit !== dis) return; p.suit = null; avise();
       }
       if (p.prets[q]) envoie(p.prets[q], 'le GIF'); else signale('Impossible ici');
     }));
@@ -3320,7 +3452,7 @@ const Vitrine = (() => {
       const cartes = [];
       for (const { image, masque, mini, ...c } of await perso.liste()) cartes.push({ ...c, illus: { ...c.illus, photo: c.illus.photo ? await enTexte(c.illus.photo) : null } });
       const d = { app: 'la-famille-insoumise', version: 1, jouees: [...played], reglages: R, cartes };
-      return new File([JSON.stringify(d)], `la-famille-insoumise-${new Date().toLocaleDateString('sv')}.json`, { type: 'application/json' });
+      return new File([JSON.stringify(d)], `7-familles-insoumises-${new Date().toLocaleDateString('sv')}.json`, { type: 'application/json' });
     }
     // ne garde du fichier que ce qu'une carte peut contenir, aux mêmes limites que le formulaire
     async function propre(c){
@@ -3366,6 +3498,7 @@ const Vitrine = (() => {
       await range({ ...c, illus: { ...c.illus, photo } }, dessin); await mesCartes();
     }
     async function recoit(texte, colle){
+      const du = carteDuLien(texte); if (du >= 0){ hideSheet(); await montre(du); return true; }
       const s = Lien.trouve(texte || ''); if (!s) return false;
       // envoyée depuis Safari (~ à la fin) : elle y a déjà été vue et acceptée, on la range tout de suite
       if (colle && texte.includes(s + '~')) try {
@@ -3419,23 +3552,35 @@ const Vitrine = (() => {
     $('modifBtn').addEventListener('click', () => { const id = CARDS[cur].id; hideSheet(); ouvre(id); });
     $('creerBtn').addEventListener('click', () => { hideSheet(); ouvre(); });
     // ----- petits menus : bouton + et Partager -----
-    function menu(bt, m, cote, avant){
-      const deplie = oui => {
-        if (oui){ const r = bt.getBoundingClientRect(), p = m.firstElementChild.style; p[cote] = (cote === 'left' ? r.left : innerWidth - r.right) + 'px'; p.bottom = Math.min(innerHeight - r.top + 10, innerHeight - 130) + 'px'; }
+    // avant : appelé avec le bouton touché, répond false pour ne pas ouvrir. Le menu s'ouvre du côté où il y a la place
+    function menu(boutons, m, avant){
+      let bt = boutons[0];
+      const deplie = (oui, b) => {
+        if (oui){
+          if (b) bt = b; const r = bt.getBoundingClientRect(), p = m.firstElementChild.style, droite = r.left > innerWidth / 2, bas = r.top < 260;
+          p.left = droite ? 'auto' : r.left + 'px'; p.right = droite ? innerWidth - r.right + 'px' : 'auto';
+          p.top = bas ? r.bottom + 10 + 'px' : 'auto'; p.bottom = bas ? 'auto' : innerHeight - r.top + 10 + 'px';
+          p.transformOrigin = `${droite ? 'calc(100% - 20px)' : '60px'} ${bas ? 0 : 100}%`; m.classList.toggle('bas', bas); m.offsetWidth;
+        }
         m.classList.toggle('on', oui); bt.setAttribute('aria-expanded', oui); if (oui) m.querySelector('button').focus({ preventScroll: true });
       };
-      bt.addEventListener('click', () => { if (!avant || avant() !== false) deplie(true); });
+      boutons.forEach(b => b.addEventListener('click', () => { if (!avant || avant(b) !== false) deplie(true, b); }));
       m.addEventListener('click', () => deplie(false));   // à côté, ou sur un choix
       window.addEventListener('resize', () => deplie(false));
       window.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')){ e.stopImmediatePropagation(); deplie(false); bt.focus({ preventScroll: true }); } }, true);   // le menu d'abord, la fenêtre ensuite
       return deplie;
     }
-    menu($('plusBtn'), $('plusMenu'), 'right');
+    menu([$('plusBtn')], $('plusMenu'));
     $('menuCree').addEventListener('click', () => ouvre()); $('menuColle').addEventListener('click', coller);
-    const qualites = menu($('partageBtn'), $('gifMenu'), 'left', () => false);   // ouvert par le premier menu, jamais par le bouton
-    $('menuGif').addEventListener('click', () => { const p = pret; setTimeout(qualites, 0, true); setTimeout(() => { if (!p.gif) prepareGif(p, 'fluide'); }, 260); });
-    menu($('partageBtn'), $('partageMenu'), 'left', () => {
-      if (offre){ const o = offre; offre = null; bouton('partageBtn', 'Partager'); envoie(...o); return false; }
+    let dou = $('partageBtn');   // le bouton touché : celui de l'écran principal ou celui de la fenêtre i
+    const qualites = menu([$('partageBtn')], $('gifMenu'), () => false);   // ouvert par le premier menu, jamais par le bouton
+    $('menuGif').addEventListener('click', () => { const p = pret; setTimeout(qualites, 0, true, dou); setTimeout(() => { if (!p.gif) prepareGif(p, 'fluide'); }, 260); });
+    const envoieOffre = () => { const o = offre; offre = null; avise(); envoie(...o); };
+    $('partDit').addEventListener('click', () => { if (offre) envoieOffre(); });
+    menu([$('partageBtn'), $('partBtn')], $('partageMenu'), b => {
+      dou = b; prepareLien(CARDS[cur]);
+      if (offre){ envoieOffre(); return false; }
+      $('menuNote').hidden = b !== $('partBtn') || !CARDS[cur].id;   // la fenêtre i le dit déjà
       const p = pret, or = holo(cur) ? 0 : 1, doigt = auDoigt();
       [['menuImage', "l'image"], ['menuGif', 'le GIF'], ['menuLien', 'le lien']].forEach(([id, n]) => { $(id).lastElementChild.textContent = (doigt ? 'Envoyer ' : n === 'le lien' ? 'Copier ' : 'Télécharger ') + n; });
       if (p.or !== or) Object.assign(p, { or, prets: {}, faits: {}, gif: '', tour: null });   // la carte vient d'être jouée : ses reflets ont changé
@@ -3553,10 +3698,135 @@ const Vitrine = (() => {
   })();
   document.getElementById('reglBtn').addEventListener('click', ouvreReglages);
 
+  // ---------- recherche : un mot entendu à table, les cartes qui y répondent ----------
+  const ouvreRecherche = (() => {
+    const $ = id => document.getElementById(id), champ = $('rechChamp');
+    const THEMES = ['Voter', 'Retraites', 'SMIC', 'Impôts', 'Les riches', 'RN', 'Immigration', 'Sécurité', 'Nucléaire', 'Europe', 'Gaza', 'Hôpital'];
+    const VIDES = new Set('le la les un une de du des au aux et ou que qui quoi est sont pas ne on il elle ils elles je tu nous vous ce ca cette ces se sa son ses en dans pour par avec sur plus tout tous faut va vont fait dit dire pense trouve croit parle'.split(' '));
+    // mots voisins, cherchés aussi, mais qui comptent moins
+    const PROCHES = { abstention: 'vote', abstenir: 'vote', ecologie: 'climat', ecolo: 'climat', chomeur: 'chomage', israel: 'gaza', palestine: 'gaza', guerre: 'ukraine', journaliste: 'presse', media: 'presse', argent: 'budget', patron: 'entreprise', securite: 'insecurite', delinquance: 'insecurite', immigration: 'immigr', immigre: 'immigr', migrant: 'immigr', etranger: 'immigr', flic: 'police', salaire: 'smic', smic: 'salaire', sante: 'hopital', hopital: 'sante' };
+    // sans accents ni majuscules, lettre pour lettre : les positions restent celles du texte d'origine
+    const plat = s => s.split('').map(l => l === '’' ? "'" : l.normalize('NFD')[0].toLowerCase()).join('');
+    const LETTRE = /[a-z0-9œæ]/;
+    // où le mot commence dans le texte (au début d'un mot seulement : « rn » ne trouve pas « tourner »)
+    function places(texte, mot){ const l = []; for (let k = texte.indexOf(mot); k >= 0; k = texte.indexOf(mot, k + 1)) if (!k || !LETTRE.test(texte[k - 1])) l.push(k); return l; }
+    let FICHES = [];
+    function fiches(){ FICHES = TRI.map(i => { const c = CARDS[i], x = TEXTS[i]; return { i, nom: plat(c.n), fam: plat(i < NB ? FAMS[famOf(i)] : c.f), idee: plat(x.idea), args: x.args.map(plat) }; }); }
+    // l'idée et le personnage comptent plus que les arguments, et le nom de la famille (« … les plus riches ») le moins
+    const points = (f, m) => (places(f.idee, m).length ? 6 : 0) + (places(f.nom, m).length ? 5 : 0) + (places(f.fam, m).length ? 1 : 0) + Math.min(4, f.args.reduce((s, a) => s + places(a, m).length, 0) * 2);
+    // ce qu'on cherche pour un mot : lui au singulier (le pluriel commence pareil) et son voisin ; sinon une forme plus courte. [mot, poids]
+    function formes(m){
+      const un = m.length > 4 ? m.replace(/s$/, '') : m, la = q => FICHES.some(f => points(f, q)), oe = un.replace('oe', 'œ');
+      const l = [[la(oe) ? oe : un, 1], [PROCHES[un], .4]].filter(([q]) => q && la(q)); if (l.length) return l;
+      for (let k = un.length - 1; k >= Math.max(5, Math.ceil(un.length / 2)); k--) if (la(un.slice(0, k))) return [[un.slice(0, k), 1]];
+      return l;
+    }
+    function cherche(q){
+      const tous = plat(q).split(/[^a-z0-9œæ]+/).filter(m => m.length > 1), utiles = tous.filter(m => !VIDES.has(m)); if (!tous.length) return null;
+      const groupes = [...new Set(utiles.length ? utiles : tous)].map(formes).filter(g => g.length);
+      const l = FICHES.map(f => { const p = groupes.map(g => Math.max(...g.map(([m, w]) => points(f, m) * w))); return { i: f.i, f, trouves: p.filter(Boolean).length, score: p.reduce((a, b) => a + b, 0) }; }), mieux = Math.max(0, ...l.map(x => x.trouves));
+      return { mots: groupes.flat().map(([m]) => m), l: mieux ? l.filter(x => x.trouves === mieux).sort((a, b) => b.score - a.score) : [] };
+    }
+    // écrit le texte avec les mots trouvés surlignés, jusqu'à la fin du mot
+    function surligne(el, texte, mots, debut = 0, fin = texte.length){
+      const p = plat(texte), z = []; for (const m of mots) for (const k of places(p, m)){ let e = k + m.length; while (e < p.length && LETTRE.test(p[e])) e++; z.push([k, e]); }
+      z.sort((a, b) => a[0] - b[0]); let k = debut;
+      for (const [a, b] of z){ if (a < k || b > fin) continue; const s = document.createElement('mark'); s.textContent = texte.slice(a, b); el.append(texte.slice(k, a), s); k = b; }
+      el.append(texte.slice(k, fin));
+    }
+    function extrait(f, mots){   // le passage de l'argument où le mot se trouve, coupé entre deux mots
+      for (const [n, a] of f.args.entries()){
+        const k = Math.min(...mots.flatMap(m => places(a, m))); if (k === Infinity) continue;
+        const t = TEXTS[f.i].args[n]; let d = Math.max(0, k - 45), e = Math.min(t.length, k + 75);
+        if (d) d = t.indexOf(' ', d) + 1; if (e < t.length) e = t.lastIndexOf(' ', e);
+        const q = document.createElement('q'); if (d) q.append('… '); surligne(q, t, mots, d, e); if (e < t.length) q.append(' …'); return q;
+      }
+    }
+    function affiche(){
+      const q = cherche(champ.value), r = q || { mots: [], l: FICHES.map(f => ({ i: f.i, f })) }, ul = $('rechListe'); ul.textContent = '';
+      $('rechThemes').hidden = !!q; $('rechCree').hidden = !q || !!r.l.length;
+      $('rechNote').textContent = !q ? 'Ou choisis dans la liste :' : r.l.length ? `${r.l.length} carte${r.l.length > 1 ? 's' : ''}` : 'Aucune carte là-dessus. Essaie un autre mot, ou écris la tienne.';
+      for (const { i, f } of r.l){
+        const c = CARDS[i], li = document.createElement('li'), b = document.createElement('button'), im = document.createElement('img'), s = document.createElement('span'), t = document.createElement('b'), m = document.createElement('small');
+        b.type = 'button'; im.src = c.url || `thumbs/${pad(c.p)}.jpg`; im.alt = ''; im.loading = 'lazy';
+        surligne(t, TEXTS[i].idea, r.mots); surligne(m, `${c.n} · ${c.f}${i < NB ? '' : ' · carte perso'}`, r.mots); if (RANG[i] == null) m.append(' · famille masquée');
+        s.append(t, m); if (r.mots.length && !r.mots.some(x => places(f.idee, x).length)){ const e = extrait(f, r.mots); if (e) s.append(e); }
+        b.append(im, s); b.addEventListener('click', () => { hideSheet(); montre(i); }); li.append(b); ul.append(li);
+      }
+    }
+    for (const n of THEMES){ const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { champ.value = n; champ.blur(); affiche(); $('rechSheet').scrollTop = 0; }); $('rechThemes').append(b); }
+    champ.addEventListener('input', () => { affiche(); $('rechSheet').scrollTop = 0; });
+    champ.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; if (matchMedia('(pointer: coarse)').matches) champ.blur(); else $('rechListe').querySelector('button')?.click(); });
+    champ.addEventListener('focus', () => document.body.classList.toggle('saisie', matchMedia('(pointer: coarse)').matches));
+    champ.addEventListener('blur', () => document.body.classList.remove('saisie'));
+    $('rechSheet').addEventListener('touchmove', () => champ.blur(), { passive: true });   // faire défiler range le clavier
+    $('rechCree').addEventListener('click', () => { hideSheet(); creer.ouvre(); });
+    return () => { champ.value = ''; fiches(); affiche(); showSheet('rechSheet'); champ.focus({ preventScroll: true }); };
+  })();
+  document.getElementById('rechBtn').addEventListener('click', ouvreRecherche);
+  window.addEventListener('keydown', e => { if (e.key === '/' && !openSheet){ e.preventDefault(); ouvreRecherche(); } });
+
+  // ---------- carte du jour ----------
+  // un reflet la première fois de la journée ; l'app installée peut rester ouverte des jours : on la change à son retour
+  const brille = () => { if (store.get('lfi-jour', 0) === JOUR.jour || cur !== JOUR.i || openSheet || anim) return; store.set('lfi-jour', JOUR.jour); lancerEclat(false); };
+  setTimeout(brille, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return; const j = carteDuJour(); if (j.jour === JOUR.jour) return;
+    JOUR = j; label(cur); if (j.i >= 0 && !openSheet){ resetZoom(); if (j.i !== cur) select(j.i); setTimeout(brille, 1500); }
+  });
+
+  // ---------- premier lancement : trois gestes à faire, l'un après l'autre ----------
+  const lanceGuide = (() => {
+    const $ = id => document.getElementById(id), bulle = $('guide'), doigt = $('doigt'), souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const ETAPES = [
+      ['main', souris ? 'Passe la souris sur la main, puis clique sur une carte' : 'Glisse ton doigt sur la main, puis lâche sur une carte'],
+      ['penche', souris ? 'Bouge la souris sur la carte : elle penche' : 'Glisse ton doigt sur la carte : elle penche'],
+      ['touche', souris ? 'Clique dessus pour la retourner' : 'Touche-la pour la retourner']
+    ];
+    let n = -1, chemin = 0, avant = null, dos = 0, minuteur = 0;
+    function place(){
+      if (n < 0) return;
+      const c = scene.getBoundingClientRect(), m = handEl.getBoundingClientRect();
+      bulle.style.bottom = innerHeight - c.bottom + 16 + 'px';
+      doigt.style.left = innerWidth / 2 + 'px'; doigt.style.top = (n ? c.top + c.height * .42 : m.top + 70 + H.th * .4) + 'px';
+    }
+    function etape(k){
+      n = k; chemin = 0; avant = null; dos = flipTarget; clearTimeout(minuteur);
+      bulle.hidden = doigt.hidden = false; bulle.classList.remove('on'); doigt.className = 'doigt pause';
+      minuteur = setTimeout(() => {
+        bulle.querySelector('b').textContent = ETAPES[k][1]; bulle.querySelectorAll('i span').forEach((s, q) => s.classList.toggle('on', q <= k));
+        bulle.classList.remove('fin'); place(); bulle.offsetWidth; bulle.classList.add('on'); doigt.className = 'doigt ' + ETAPES[k][0];
+      }, k ? 650 : 50);
+    }
+    function fini(merci){
+      n = -1; clearTimeout(minuteur); doigt.hidden = true; store.set('lfi-accueil', 'vu');
+      if (!merci){ bulle.classList.remove('on'); minuteur = setTimeout(() => { bulle.hidden = true; }, 300); return; }
+      bulle.querySelector('b').textContent = 'À toi de jouer ! Cherche un sujet avec la loupe, crée ta carte avec le +.'; bulle.classList.add('fin');
+      minuteur = setTimeout(fini, 4200);
+    }
+    const suite = k => { if (n === k) k < 2 ? etape(k + 1) : fini(true); };
+    bulle.querySelector('button').addEventListener('click', () => fini());
+    handEl.addEventListener('pointerup', () => suite(0));
+    // pencher : assez de chemin parcouru sur la carte, au doigt ou à la souris
+    stage.addEventListener('pointermove', e => { if (n !== 1 || !(dragging || e.pointerType === 'mouse')) return; if (avant) chemin += Math.hypot(e.clientX - avant[0], e.clientY - avant[1]); avant = [e.clientX, e.clientY]; if (souris && chemin > 500) suite(1); });
+    window.addEventListener('pointerdown', () => { if (n >= 0) doigt.classList.add('pause'); });
+    window.addEventListener('pointerup', () => {
+      if (n < 0) return; avant = null; setTimeout(() => doigt.classList.remove('pause'), 900);
+      if (n === 1 && chemin > 60) suite(1); else if (n === 2) setTimeout(() => { if (flipTarget !== dos) suite(2); }, 60);
+    });
+    window.addEventListener('resize', place);
+    return () => { fini(); hideSheet(); if (flipTarget) doFlip(); setTimeout(etape, 450, 0); };
+  })();
+  document.getElementById('guideBtn').addEventListener('click', lanceGuide);
+  if (['lfi-accueil', 'lfi-played', 'lfi-reglages', 'lfi-install', 'lfi-app'].every(k => store.get(k, null) === null) && parLien < 0){
+    const quand = () => openSheet || anim || eclat ? setTimeout(quand, 600) : lanceGuide();   // pas par-dessus une carte reçue, ni pendant le reflet du jour ; et pas si on vient lire la carte d'un lien
+    setTimeout(quand, 2200);
+  }
+
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', hideSheet));
   window.addEventListener('keydown', e => { if (e.key === 'Escape') hideSheet(); }, true);
   // dans une fenêtre ouverte, on laisse défiler le texte normalement
-  ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet', 'reglSheet'].forEach(id => {
+  ['helpSheet', 'infoSheet', 'colSheet', 'recuSheet', 'reglSheet', 'rechSheet'].forEach(id => {
     const el = document.getElementById(id);
     ['pointerdown', 'wheel'].forEach(n => el.addEventListener(n, e => e.stopPropagation()));
     el.addEventListener('scroll', () => el.classList.toggle('defile', el.scrollTop > 2), { passive: true });
