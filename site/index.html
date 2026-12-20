@@ -196,8 +196,8 @@
   .nav { top: 50%; margin-top: -20px; }
   #prevBtn { left: calc(env(safe-area-inset-left) + 6px); }
   #nextBtn { right: calc(env(safe-area-inset-right) + 6px); }
-  /* « Crée ta carte » : au-dessus du bout de la main, là où arrivent les cartes perso ; hauteur réglée par placeNav */
-  #plusBtn { right: max(calc(env(safe-area-inset-right) + 16px), calc(50% - 230px * var(--k, 1))); transition: opacity .25s, scale .18s; }
+  /* « Crée ta carte » : au bord de l'écran, sous la flèche de droite ; hauteur réglée par placeNav */
+  #plusBtn { right: calc(env(safe-area-inset-right) + 6px); transition: opacity .25s, scale .18s; }
   #plusBtn:active { scale: .92; }
   #plusBtn svg { transition: rotate .25s cubic-bezier(.3,.7,.3,1); } #plusBtn[aria-expanded=true] svg { rotate: 45deg; }
   .menu { position: fixed; inset: 0; z-index: 8; visibility: hidden; transition: visibility 0s .18s; }
