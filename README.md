@@ -145,6 +145,9 @@ Pour un domaine personnalisé, modifie `site/CNAME`, ajoute un enregistrement DN
 
 - **Code** (HTML, CSS, JavaScript, shaders, scripts) : licence MIT, voir [`LICENSE`](LICENSE).
 - **Polices** de « Crée ta carte » (Anybody et Archivo) : licence SIL Open Font License, voir [`site/polices/LICENCE.txt`](site/polices/LICENCE.txt).
-- **Contenu du jeu** (illustrations, textes des cartes, visuels) : © La France insoumise. Il est repris ici d'après le kit « 7 familles », diffusé par le mouvement pour être partagé, et n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
+- **Textes du jeu** (idées reçues, arguments, noms des cartes) : La France insoumise, sous licence [Creative Commons BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr), selon les [mentions légales](https://lafranceinsoumise.fr/mentions-legales/) de son site. Ils sont repris du kit « 7 familles » et mis en forme pour le téléphone. Pour les réutiliser : citer La France insoumise, pas d'usage commercial, même licence.
+- **Illustrations, logos et visuels du jeu** : © La France insoumise.
+
+Le contenu du jeu n'est pas couvert par la licence MIT. Il sera retiré sur simple demande de la France insoumise.
 
 La France insoumise est libre de reprendre, modifier ou héberger ce projet.
